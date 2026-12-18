@@ -5,10 +5,25 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.3/weBlogger_1.3.3_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.3/weBlogger_1.3.3_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.4/weBlogger_1.3.4_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.4/weBlogger_1.3.4_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
+
+### Actualizaciones
+
+Desde la 1.3.4 weBlogger se actualiza solo. Al arrancar (una vez al día) y con
+*Ayuda → Buscar actualizaciones…* pregunta a GitHub por la última versión; si
+hay una nueva enseña sus novedades y, con *Actualizar ahora*, descarga el
+instalador (o el ejecutable portable si se usa suelto), comprueba que su
+huella SHA-256 es la publicada, cierra weBlogger, lo instala y lo vuelve a
+abrir. *Omitir esta versión* deja de avisar de esa versión, y
+*Ayuda → Buscar actualizaciones al arrancar* lo desactiva.
+
+Para publicar una versión que el actualizador encuentre: etiqueta `vX.Y.Z` en
+una release de GitHub con los archivos `weBlogger_X.Y.Z_x64_es-ES.msi` y
+`weBlogger_X.Y.Z_x64_portable.exe`; las notas de la release son las novedades
+que se enseñan.
 
 Cada artículo es **una carpeta** lista para publicar:
 
@@ -59,6 +74,11 @@ Hace falta Rust estable y la CLI de Tauri 2 (`cargo install tauri-cli --version 
    y perspectiva 3D.
 6. **Texto artístico.** Curvado en arco, onda o círculo, con degradado,
    contorno, volumen e inclinación 3D. Se puede convertir un título en uno.
+   La **galería de estilos** trae 508 (neón, bloque 3D, metálico, cómic,
+   sello, retro, elegante, cabecera de prensa, graffiti, terror, infantil,
+   tecnológico, sombra larga… cada uno en 25 colores) con buscador sin tildes,
+   filtro por categorías y miniaturas con el texto propio; un clic lo prueba
+   y doble clic lo aplica y cierra.
 7. **Página.** Paleta (claro y oscuro), fuentes, esquinas, idiomas, y qué
    partes lleva: cabecera, portada, tira de datos, índice lateral, pie.
 8. **Vista previa (F5).** La página funcionando de verdad dentro de la
@@ -355,6 +375,7 @@ weBlogger/
 │     ├─ documento.js           leer y escribir la carpeta del artículo
 │     ├─ editor.js              selección, escritura, arrastrar, deshacer
 │     ├─ formato.js             cinta de texto, texto artístico, imágenes
+│     ├─ arte.js                galería de 508 estilos de texto artístico y su buscador
 │     ├─ paneles.js             elementos, propiedades, página, esquema
 │     └─ app.js                 biblioteca, archivo, vista previa, menús
 └─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventana

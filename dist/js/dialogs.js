@@ -107,6 +107,9 @@
         else if (ev.key === 'Enter' && ev.target.tagName === 'BUTTON' && box.contains(ev.target)) {
           return;   // Intro sobre un boton del dialogo pulsa ese boton, no el de por defecto
         }
+        else if (ev.key === 'Enter' && ev.target.type === 'search' && ev.target !== field) {
+          return;   // Intro en un buscador busca, no cierra el dialogo
+        }
         else if (ev.key === 'Enter' && (!field || ev.target === field)) {
           ev.preventDefault();
           done(buttons.filter(function (b) { return b.isDefault; }).map(function (b) { return b.id; })[0] || buttons[0].id);

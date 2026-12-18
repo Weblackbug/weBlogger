@@ -374,12 +374,7 @@
 
     return [
       group('Texto artístico', [
-        fSelect('Estilos hechos', [['', 'Elegir un estilo…']].concat(WB.ART_PRESETS.map(function (p, i) { return [String(i), p.name]; })), '', function (i) {
-          if (i === '') return;
-          var now = WB.art.get(el);   // el texto puede haber cambiado desde que se pinto el panel
-          WB.art.set(el, Object.assign({}, WB.ART_PRESETS[+i].v, { text: now.text, uid: now.uid }));
-          P.renderProps();
-        }),
+        fBtns([['Galería de estilos (' + WB.ART_PRESETS.length + ')…', function () { WB.artGallery.open(el); }, 'btn-primary', 'Buscar entre todos los estilos y probarlos con un clic']]),
         fText('Texto', v.text, set('text'), { area: true, rows: 2 }),
         fSelect('Forma', [['line', 'Recto'], ['arcUp', 'Arco hacia arriba'], ['arcDown', 'Arco hacia abajo'], ['wave', 'Onda'], ['circle', 'Círculo']], v.shape, set('shape')),
         fRange('Curvatura', { min: 0, max: 100, value: v.curve || 0, unit: '%', on: set('curve') }),

@@ -1,6 +1,6 @@
 [package]
 name = "weblogger"
-version = "1.3.3"
+version = "1.3.4"
 description = "weBlogger - editor de articulos de blog sobre el entorno n.k-7"
 authors = ["Weblackbug"]
 edition = "2021"
@@ -23,6 +23,7 @@ lopdf = { version = "0.36.0", default-features = false }
 flate2 = "1.1.11"
 jpeg-decoder = { version = "0.3.2", default-features = false }
 ureq = "2"
+sha2 = "0.10"
 
 [profile.release]
 codegen-units = 1

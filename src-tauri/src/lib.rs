@@ -6,6 +6,7 @@
 
 mod imprenta;
 mod captura;
+mod actualizar;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -694,6 +695,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             captura::fetch_url,
+            actualizar::update_check,
+            actualizar::update_download,
+            actualizar::update_cancel,
+            actualizar::update_apply,
+            actualizar::update_open_page,
             cfg_read,
             cfg_write,
             env_info,

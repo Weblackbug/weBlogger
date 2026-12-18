@@ -466,7 +466,11 @@
   X.link = function () { WB.fmt.link(); };
   X.fmt = function (name) { WB.fmt.cmd(name); };
   X.fx = function (id) { WB.fmt.effect(id); };
-  X.art = function () { WB.art.fromBlock(); };
+  X.art = function () {
+    WB.art.fromBlock();
+    // recien puesto, se elige el estilo en la galeria
+    if (E.sel && E.sel.classList && E.sel.classList.contains('wb-art') && WB.artGallery) WB.artGallery.open(E.sel);
+  };
   X.symbols = function () { WB.fmt.symbols(); };
 
   X.device = function (px) {
@@ -743,7 +747,10 @@
     {
       label: 'Ayuda', items: [
         { icon: 'ic-info', label: 'Acerca de weBlogger', accel: 'F1', action: 'about' },
-        { icon: 'ic-terminal', label: 'Atajos de teclado', action: 'keys' }
+        { icon: 'ic-terminal', label: 'Atajos de teclado', action: 'keys' },
+        { sep: true },
+        { icon: 'ic-refresh', label: 'Buscar actualizaciones…', action: 'update-check' },
+        { label: 'Buscar actualizaciones al arrancar', action: 'update-auto', check: 'updauto' }
       ]
     }
   ]);

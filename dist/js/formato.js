@@ -494,11 +494,19 @@
    */
   A.render = function (el) {
     var v = A.get(el);
-    var d = el.ownerDocument;
+    if (!v.uid) v.uid = WB.uid();
+    var m = A.markup(v, el.ownerDocument);
+    el.innerHTML = m.html;
+    if (v.anim) el.setAttribute('data-anim', v.anim); else el.removeAttribute('data-anim');
+    A.put(el, v);
+  };
+
+  /** El dibujo de un texto artistico (HTML con su SVG), medido en el documento d. */
+  A.markup = function (v, d) {
     var text = v.text || ' ';
     var size = num(v.size, 80), weight = num(v.weight, 700), sp = num(v.spacing, 0);
     var fam = WB.fontStack(v.font || WB.doc.s.fontDisplay);
-    var uid = v.uid || (v.uid = WB.uid());
+    var uid = v.uid || 'a' + WB.uid();
 
     measure(d).font = weight + ' ' + size + 'px ' + fam;
     var W = Math.max(20, measurer.measureText(text).width + sp * text.length + size * 0.15);
@@ -563,9 +571,7 @@
     if (rz) tf += 'rotate(' + rz + 'deg)';
     // la inclinacion va en un envoltorio: asi el bloque conserva su caja y la
     // animacion (que mueve el svg) no pisa el giro
-    el.innerHTML = '<span class="wb-art-tilt"' + (tf ? ' style="transform:' + tf.trim() + '"' : '') + '>' + svg + '</span>';
-    if (v.anim) el.setAttribute('data-anim', v.anim); else el.removeAttribute('data-anim');
-    A.put(el, v);
+    return { html: '<span class="wb-art-tilt"' + (tf ? ' style="transform:' + tf.trim() + '"' : '') + '>' + svg + '</span>' };
   };
 
   A.renderAll = function (d, force) {
