@@ -335,9 +335,12 @@
     var r = rectOf(E.sel);
     var sh = stage.clientHeight;
     if (r.y + r.h < 0 || r.y > sh) { ovSel.hidden = ovBar.hidden = true; return; }
+    // con el cursor en un texto, como en un procesador de textos, no hay
+    // recuadros: el marco y su barra salen al seleccionar el bloque (Esc, o
+    // clic en lo que no es texto)
+    if (E.isEditing()) { ovSel.hidden = ovBar.hidden = true; return; }
     ovSel.hidden = ovBar.hidden = false;
     placeBox(ovSel, r);
-    // escribiendo, la barra no tapa el texto de encima (vuelve al mover el raton)
     ovSel.classList.toggle('is-typing', typing);
     if (typing) { ovBar.hidden = true; return; }
 
@@ -578,8 +581,27 @@
   }
   E.isTyping = function () { return typing; };
 
+  /** ¿Esta el cursor escribiendo dentro del bloque seleccionado? */
+  E.isEditing = function () {
+    if (!d || !E.sel) return false;
+    var a = d.activeElement;
+    if (!a || !a.isContentEditable) return false;
+    return E.sel === a || E.sel.contains(a) || a.contains(E.sel);
+  };
+  var hinted = false;
+
   function bind() {
     var w = frame.contentWindow;
+
+    // entrar o salir de un texto pone o quita los recuadros
+    d.addEventListener('focusin', function () {
+      E.refreshSoon();
+      if (!hinted && E.isEditing()) {
+        hinted = true;
+        WB.ui.status('escribiendo · Esc selecciona el bloque para moverlo, duplicarlo o borrarlo');
+      }
+    });
+    d.addEventListener('focusout', function () { setTimeout(E.refreshSoon, 0); });
 
     d.addEventListener('keydown', function (ev) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -595,6 +617,7 @@
       if (typing && (!typedAt || typedAt.x < 0 || Math.abs(ev.clientX - typedAt.x) + Math.abs(ev.clientY - typedAt.y) > 6)) setTyping(false);
       if (typing) return;
       if (dragging) return;
+      if (E.isEditing()) { ovHover.hidden = true; return; }
       var b = blockOf(ev.target);
       if (!b || b === E.sel) { ovHover.hidden = true; return; }
       ovHover.hidden = false;

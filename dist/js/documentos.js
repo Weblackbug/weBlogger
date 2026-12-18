@@ -425,7 +425,8 @@
 
   function placeBox() {
     var fr = curFrame();
-    if (!fr) { box.hidden = true; return; }
+    // escribiendo dentro del cuadro no se ven los tiradores (Esc los saca)
+    if (!fr || (E.isEditing && E.isEditing())) { box.hidden = true; return; }
     var r = fr.getBoundingClientRect(), f = pageFrame.getBoundingClientRect(), s = stage.getBoundingClientRect();
     var y = r.top + f.top - s.top;
     if (y + r.height < 0 || y > stage.clientHeight) { box.hidden = true; return; }
