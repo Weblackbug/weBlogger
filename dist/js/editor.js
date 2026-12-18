@@ -337,6 +337,9 @@
     if (r.y + r.h < 0 || r.y > sh) { ovSel.hidden = ovBar.hidden = true; return; }
     ovSel.hidden = ovBar.hidden = false;
     placeBox(ovSel, r);
+    // escribiendo, la barra no tapa el texto de encima (vuelve al mover el raton)
+    ovSel.classList.toggle('is-typing', typing);
+    if (typing) { ovBar.hidden = true; return; }
 
     var t = WB.typeOf(E.sel);
     ovLabel.textContent = t ? t.name : E.sel.tagName.toLowerCase();
@@ -564,10 +567,33 @@
     return fr ? fr.querySelector('img') : null;
   }
 
+  /* ---- modo escritura: al teclear se esconde la barra del bloque ---- */
+  var typing = false, mouse = { x: -1, y: -1 }, typedAt = null;
+  function setTyping(on) {
+    if (typing === on) return;
+    typing = on;
+    typedAt = on ? { x: mouse.x, y: mouse.y } : null;
+    if (on) ovHover.hidden = true;
+    E.refresh();
+  }
+  E.isTyping = function () { return typing; };
+
   function bind() {
     var w = frame.contentWindow;
 
+    d.addEventListener('keydown', function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var k = ev.key;
+      if (!(k.length === 1 || k === 'Enter' || k === 'Backspace' || k === 'Delete' || k === 'Tab')) return;
+      var t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+      if (t && t.closest && t.closest('[contenteditable="true"]')) setTyping(true);
+    }, true);
+
     d.addEventListener('mousemove', function (ev) {
+      mouse.x = ev.clientX; mouse.y = ev.clientY;
+      // un movimiento de verdad (no el que provoca el texto al crecer) la trae de vuelta
+      if (typing && (!typedAt || typedAt.x < 0 || Math.abs(ev.clientX - typedAt.x) + Math.abs(ev.clientY - typedAt.y) > 6)) setTyping(false);
+      if (typing) return;
       if (dragging) return;
       var b = blockOf(ev.target);
       if (!b || b === E.sel) { ovHover.hidden = true; return; }
@@ -577,6 +603,7 @@
     d.addEventListener('mouseleave', function () { ovHover.hidden = true; });
 
     d.addEventListener('mousedown', function (ev) {
+      setTyping(false);
       WB.ui.closeMenus();
       E.select(blockOf(ev.target));
     });
@@ -819,10 +846,22 @@
 
   /* ============================================ vista: ancho y tema ====== */
 
-  E.setWidth = function (px) {
+  /** Zoom de la pagina (1 = 100 %). Lo cambia js/zoom.js. */
+  E.zoom = 1;
+  E.baseW = 0;
+  E.baseExtra = 0;
+
+  /**
+   * Ancho del marco de la pagina. px: el de la pagina a 100 % (0 = todo el
+   * ancho); extra: lo que no se amplia con el zoom (la barra de desplazamiento).
+   */
+  E.setWidth = function (px, extra) {
+    E.baseW = px || 0;
+    E.baseExtra = extra || 0;
+    if (px) px = Math.round(px * E.zoom) + (extra || 0);
     stage.style.setProperty('--page-w', px ? px + 'px' : '100%');
     stage.dataset.device = px ? 'narrow' : 'full';
-    E.device = px || 0;
+    E.device = E.baseW;
     setTimeout(E.refresh, 60);
   };
 

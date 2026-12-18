@@ -145,8 +145,8 @@
         // suma al del marco para que la hoja mida justo lo que el papel.
         sheet.textContent = 'html { background: #8d929a; overflow-y: scroll; }\n' +
           'body { width: ' + p.mm[0] + 'mm; min-height: ' + p.mm[1] + 'mm; padding: ' + p.m + 'mm !important; overflow-x: hidden; background: var(--bg-primary) !important; box-shadow: 0 0 0 1px #0000002e; }';
-        var bar = Math.max(0, d.defaultView.innerWidth - d.documentElement.clientWidth);
-        E.setWidth(Math.ceil(p.mm[0] * MM) + bar);
+        var bar = Math.max(0, Math.round(d.defaultView.innerWidth - d.documentElement.clientWidth * zoomOf(d)));
+        E.setWidth(Math.ceil(p.mm[0] * MM), bar);
       } else {
         E.setWidth(px.w);
         sheet.textContent = '';
@@ -202,15 +202,19 @@
     return out;
   }
 
+  /** Zoom puesto en el documento (js/zoom.js). Las medidas de pantalla ya lo llevan. */
+  function zoomOf(d) { return (d && parseFloat(d.documentElement.style.zoom)) || 1; }
+
   function computeCuts() {
     var d = E.idoc, w = d.defaultView, sy = w.scrollY;
     // en una publicacion cada pagina es una hoja justa: no hay cortes
     if (pub.kind === 'publisher') return [];
-    var pp = paper();
+    var pp = paper(), z = zoomOf(d);
+    // todo en pixeles de pantalla: con zoom, el papel mide z veces mas
     // con la hoja entera a la vista, el texto empieza debajo del margen
-    var pad = isSheet() ? pp.m * MM : 0;
-    var sh = contentPx(pp).h, total = d.documentElement.scrollHeight - pad;
-    var key = total + '|' + sh + '|' + pad + '|' + d.body.innerHTML.length;
+    var pad = isSheet() ? pp.m * MM * z : 0;
+    var sh = contentPx(pp).h * z, total = d.documentElement.scrollHeight - pad;
+    var key = total + '|' + sh + '|' + pad + '|' + z + '|' + d.body.innerHTML.length;
     if (cutCache.key === key) return cutCache.cuts;
     // saltos de pagina puestos a mano
     var breaks = Array.prototype.map.call(d.body.querySelectorAll('.wd-break'), function (el) {
@@ -299,7 +303,7 @@
 
   function sheetsOf(doc) {
     if (!doc) return 0;
-    return doc === E.idoc && pub.medium === 'periodico' ? computeCuts().length + 1 : Math.max(1, Math.ceil(doc.documentElement.scrollHeight / contentPx(paper()).h));
+    return doc === E.idoc && pub.medium === 'periodico' ? computeCuts().length + 1 : Math.max(1, Math.ceil(doc.documentElement.scrollHeight / zoomOf(doc) / contentPx(paper()).h));
   }
 
   /** Lo llama la barra de paginas al pintarse. */

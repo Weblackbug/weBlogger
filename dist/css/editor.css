@@ -1466,3 +1466,21 @@ body.is-framing, body.is-framing * { user-select: none !important; }
 .type-card.is-active .type-text b { color: inherit; }
 .type-text span { font-size: 11.5px; line-height: 1.35; }
 .type-text small { font-size: 10.5px; color: var(--txt-3); }
+
+/* escribiendo: sin barra del bloque y con el marco de seleccion casi invisible */
+.ov-sel.is-typing { border-color: #2563eb55; box-shadow: none; }
+
+/* ---- zoom de la pagina (js/zoom.js), en la barra de estado ---- */
+.zoom-box { display: flex; align-items: center; gap: 4px; }
+.zoom-btn {
+  appearance: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px;
+  background: none; color: var(--txt-2); font: 600 14px/1 var(--sans, sans-serif); cursor: pointer;
+}
+.zoom-btn:hover { background: var(--bg-3); color: var(--txt); }
+.zoom-range { width: 110px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.zoom-pct {
+  appearance: none; min-width: 46px; padding: 1px 4px; border: 0; border-radius: 3px;
+  background: none; color: var(--txt-2); font: inherit; text-align: right; cursor: pointer;
+}
+.zoom-pct:hover { background: var(--bg-3); color: var(--txt); }
+.zoom-box.is-zoomed .zoom-pct { color: var(--accent); }

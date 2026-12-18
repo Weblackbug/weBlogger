@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.1/weBlogger_1.3.1_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.1/weBlogger_1.3.1_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.2/weBlogger_1.3.2_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.2/weBlogger_1.3.2_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -320,6 +320,9 @@ contrato está en `herramientas/CONTRATOS.md`, con un comprobador para cada piez
 | `Alt+↑` / `Alt+↓` | subir / bajar el bloque |
 | `Supr` | borrar el bloque (sin el cursor en un texto) |
 | `Esc` | salir del texto / seleccionar el contenedor |
+| `Ctrl+Intro` | salto de página (documentos y periódicos) |
+| `Ctrl+rueda` | zoom hacia donde está el ratón (también pellizcando en el panel táctil) |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | ampliar / reducir / 100 % |
 | `F5` | vista previa |
 | `F9` | plegar el panel |
 | `F11` | pantalla completa |

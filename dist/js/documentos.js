@@ -388,6 +388,8 @@
   var MINW = 5, MINH = 2;
 
   /** Lo escrito en milimetros manda; si no, lo que mide en pantalla. */
+  /** Zoom de la pagina: lo que se mide en pantalla va multiplicado por el. */
+  function zoomOf(el) { return parseFloat(el.ownerDocument.documentElement.style.zoom) || 1; }
   function mmOf(v, px) {
     var m = /^(-?[\d.]+)mm$/.exec(String(v || '').trim());
     return m ? parseFloat(m[1]) : px / MM;
@@ -460,7 +462,7 @@
         document.body.classList.add('is-framing');
         if (E.sel !== fr && !fr.contains(E.sel)) E.select(fr);
       }
-      var dx = px / MM, dy = py / MM, fine = e.altKey, st = fr.style;
+      var zm = zoomOf(fr), dx = px / MM / zm, dy = py / MM / zm, fine = e.altKey, st = fr.style;
       if (mode === 'move') {
         st.left = r1(o.l + dx, fine) + 'mm';
         st.top = r1(o.t + dy, fine) + 'mm';
@@ -567,13 +569,13 @@
     var hgt = parseFloat(fr.style.height) || 20;
     var l, t;
     if (pt) {
-      var r = sheet.getBoundingClientRect();
-      l = (pt.x - r.left) / MM - w / 2;
-      t = (pt.y - r.top) / MM - Math.min(hgt, 20) / 2;
+      var r = sheet.getBoundingClientRect(), zp = zoomOf(sheet);
+      l = (pt.x - r.left) / MM / zp - w / 2;
+      t = (pt.y - r.top) / MM / zp - Math.min(hgt, 20) / 2;
     } else {
       var n = sheet.querySelectorAll(':scope > .pb-frame').length % 8;
       // a la vista: a la altura de lo que se esta mirando
-      var top = Math.max(0, -sheet.getBoundingClientRect().top / MM);
+      var top = Math.max(0, -sheet.getBoundingClientRect().top / MM / zoomOf(sheet));
       l = 10 + n * 6;
       t = top + 10 + n * 6;
     }
