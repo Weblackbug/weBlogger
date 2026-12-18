@@ -446,14 +446,17 @@
    */
   function drag(ev, fr, mode, target, now) {
     var sx = ev.clientX, sy = ev.clientY, o = geom(fr), moved = false;
-    if (now) { ev.preventDefault(); ev.stopPropagation(); }
-    try { target.setPointerCapture(ev.pointerId); } catch (e) {}
+    // con un clic simple no se captura el puntero: el clic tiene que llegar
+    // a la imagen (para elegirla) o al texto; se captura al empezar a mover
+    if (now) { ev.preventDefault(); ev.stopPropagation(); capture(); }
+    function capture() { try { target.setPointerCapture(ev.pointerId); } catch (e) {} }
 
     function mv(e) {
       var px = e.clientX - sx, py = e.clientY - sy;
       if (!moved) {
         if (Math.abs(px) + Math.abs(py) < 4) return;
         moved = true;
+        if (!now) capture();
         document.body.classList.add('is-framing');
         if (E.sel !== fr && !fr.contains(E.sel)) E.select(fr);
       }
@@ -485,6 +488,10 @@
       try { target.releasePointerCapture(ev.pointerId); } catch (e) {}
       document.body.classList.remove('is-framing');
       if (!moved) return;
+      // el clic que cierra un arrastre no abre el selector de imagen
+      var d = fr.ownerDocument, eat = function (e) { e.stopPropagation(); e.preventDefault(); };
+      d.addEventListener('click', eat, true);
+      setTimeout(function () { d.removeEventListener('click', eat, true); }, 0);
       E.commit(mode === 'move' ? 'marco movido' : 'marco redimensionado');
       E.select(fr, { force: true });
     }

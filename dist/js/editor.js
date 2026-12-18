@@ -557,6 +557,13 @@
 
   /* ====================================================== eventos ======== */
 
+  /** La imagen pulsada: la propia <img> o la de un marco de imagen de publicacion. */
+  function imgOf(t) {
+    if (t.tagName === 'IMG') return t;
+    var fr = t.closest && t.closest('.pb-img');
+    return fr ? fr.querySelector('img') : null;
+  }
+
   function bind() {
     var w = frame.contentWindow;
 
@@ -579,6 +586,10 @@
       if (!t) return;
       var a = t.closest('a');
       if (a) ev.preventDefault();
+
+      // la imagen de muestra dice «Haz clic para elegir la imagen»: un clic basta
+      var im = imgOf(t);
+      if (im && im.getAttribute('src') === WB.PLACEHOLDER) { ev.preventDefault(); WB.img.pick(im); return; }
 
       var lang = t.closest('.lang-btn');
       if (lang) { ev.preventDefault(); WB.run('edit-lang:' + lang.getAttribute('data-lang')); return; }
@@ -603,8 +614,10 @@
     });
 
     d.addEventListener('dblclick', function (ev) {
-      var t = ev.target;
-      if (t.tagName === 'IMG') { ev.preventDefault(); WB.img.pick(t); return; }
+      var t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+      if (!t) return;
+      var im = imgOf(t);
+      if (im) { ev.preventDefault(); WB.img.pick(im); return; }
       var wrap = t.closest && t.closest('.wb-modal-wrap');
       if (wrap && t.closest('[data-wb-modal-open]')) {
         wrap.classList.toggle('wb-edit-open');
