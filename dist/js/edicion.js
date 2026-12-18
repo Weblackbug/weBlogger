@@ -1,5 +1,6 @@
 /* ==========================================================================
-   weBlogger - el tipo de edicion: BLOG o PERIODICO / REVISTA.
+   weBlogger - el tipo de edicion: BLOG, PERIODICO / REVISTA, DOCUMENTO
+   o PUBLICACION.
 
    BLOG       para la web. Se guarda como carpeta con su HTML, CSS y
               JavaScript. Con varias paginas, el index.html las lleva todas
@@ -9,9 +10,15 @@
               papel. Se edita sobre la hoja, con la linea de corte de cada
               hoja a la vista. Se guarda en el formato propio .weblog (un
               solo archivo) y se exporta a PDF del tamaño del papel y a Word.
+   DOCUMENTO  hoja en blanco al estilo de un procesador de textos: A4 con
+              sus margenes, texto corrido, saltos de pagina y numeracion.
+   PUBLICACION hoja en blanco al estilo de un programa de autoedicion: cada
+              pagina es una hoja y en ella se colocan marcos libres.
+              Las dos se guardan tambien en .weblog (manifest.clase) y se
+              editan sobre la hoja; lo propio de ellas esta en documentos.js.
 
    Formato .weblog: un ZIP sin comprimir con
-     manifest.json                  formato, version, papel, titulo y paginas
+     manifest.json                  formato, version, clase, papel, titulo y paginas
      paginas/N.html, N.css, N.js    cada pagina tal como la guarda el editor
      imagenes/...                   las imagenes propias
    ========================================================================== */
@@ -22,21 +29,60 @@
   var h = P.h;
   var MM = 96 / 25.4;   // pixeles CSS por milimetro
 
+  // Formatos de papel. `std` es la norma o el uso que lo fija; `press` la
+  // norma de impresion habitual (prensa = ISO 12647-3, estucado = ISO 12647-2).
   var PAPERS = [
-    { id: 'tabloide', name: 'Tabloide', mm: [280, 430], m: 10, desc: 'El de casi todos los diarios populares y regionales.' },
-    { id: 'berlines', name: 'Berlinés', mm: [315, 470], m: 11, desc: 'El formato intermedio de muchos diarios europeos.' },
-    { id: 'sabana', name: 'Sábana', mm: [375, 597], m: 12, desc: 'El gran formato de los diarios de referencia clásicos.' },
-    { id: 'revista', name: 'Revista A4', mm: [210, 297], m: 9, desc: 'Revistas, boletines, suplementos y columnas.' },
-    { id: 'magazine', name: 'Revista grande', mm: [230, 300], m: 9, desc: 'Semanarios y revistas de moda, de tamaño generoso.' },
-    { id: 'a3', name: 'A3', mm: [297, 420], m: 10, desc: 'Para imprimir en cualquier impresora de oficina A3.' }
+    { id: 'tabloide', name: 'Tabloide', mm: [280, 430], m: 10, std: 'compacto', press: 'prensa', desc: 'El de casi todos los diarios populares, regionales y compactos.' },
+    { id: 'berlines', name: 'Berlinés', mm: [315, 470], m: 11, std: 'DIN 16604', press: 'prensa', desc: 'El formato intermedio de muchos diarios europeos de referencia.' },
+    { id: 'renano', name: 'Renano', mm: [350, 510], m: 12, std: 'DIN 16604', press: 'prensa', desc: 'El formato de los grandes regionales alemanes, belgas y neerlandeses.' },
+    { id: 'nordico', name: 'Nórdico', mm: [400, 570], m: 13, std: 'DIN 16604', press: 'prensa', desc: 'El gran formato de los diarios de referencia alemanes y escandinavos.' },
+    { id: 'sabana', name: 'Sábana', mm: [375, 597], m: 12, std: 'broadsheet británico', press: 'prensa', desc: 'El gran formato de los diarios de referencia clásicos.' },
+    { id: 'revista', name: 'Revista A4', mm: [210, 297], m: 9, std: 'ISO 216 · A4', press: 'estucado', desc: 'Revistas, boletines, suplementos y columnas.' },
+    { id: 'magazine', name: 'Revista grande', mm: [230, 300], m: 9, std: 'dominical', press: 'estucado', desc: 'Semanarios, dominicales y revistas de moda, de tamaño generoso.' },
+    { id: 'a3', name: 'A3', mm: [297, 420], m: 10, std: 'ISO 216 · A3', press: 'estucado', desc: 'Para imprimir en cualquier impresora de oficina A3.' },
+    // de oficina: los de documentos y publicaciones (no salen en la ficha del periodico)
+    { id: 'a4', name: 'A4', mm: [210, 297], m: 25, std: 'ISO 216 · A4', press: 'estucado', office: true, desc: 'El folio de siempre: cartas, informes y trabajos.' },
+    { id: 'a5', name: 'A5', mm: [148, 210], m: 15, std: 'ISO 216 · A5', press: 'estucado', office: true, desc: 'Medio folio: cuadernillos, folletos y programas.' },
+    { id: 'carta', name: 'Carta', mm: [216, 279], m: 25, std: 'ANSI · Letter', press: 'estucado', office: true, desc: 'El tamaño de carta americano.' },
+    { id: 'oficio', name: 'Oficio', mm: [216, 356], m: 25, std: 'ANSI · Legal', press: 'estucado', office: true, desc: 'El tamaño legal americano, más largo que la carta.' },
+    { id: 'a6', name: 'A6', mm: [105, 148], m: 8, std: 'ISO 216 · A6', press: 'cartulina', office: true, desc: 'Cuartilla: postales, invitaciones y octavillas.' },
+    { id: 'tarjeta', name: 'Tarjeta de visita', mm: [55, 85], m: 4, std: 'ISO 7810 · ID-1', press: 'cartulina', office: true, desc: 'La tarjeta de visita de 85 × 55 mm.' }
   ];
+  var PRESS_PAPERS = PAPERS.filter(function (p) { return !p.office; });
 
   var Ed = WB.edition = { PAPERS: PAPERS, pending: null };
   pub.medium = 'blog';
   pub.paper = 'tabloide';
+  // lo que se edita sobre la hoja (medium 'periodico') es de una clase:
+  // 'periodico', 'documento' o 'publisher'. En un blog, ''.
+  pub.kind = '';
+  pub.orient = 'v';       // documento y publicacion: 'v' vertical, 'h' apaisado
+  pub.margin = null;      // margen propio en mm (null: el del papel)
+  pub.docOpts = {};       // numeracion y encabezado de un documento
 
-  function paper(id) { return PAPERS.filter(function (p) { return p.id === (id || pub.paper); })[0] || PAPERS[0]; }
+  function rawPaper(id) { return PAPERS.filter(function (p) { return p.id === (id || pub.paper); })[0] || PAPERS[0]; }
+  /** El papel en uso. En documentos y publicaciones, con su orientacion y su margen. */
+  function paper(id) {
+    var p = rawPaper(id);
+    if (!pub.kind || pub.kind === 'periodico') return p;
+    var flat = pub.orient === 'h';
+    return Object.assign({}, p, {
+      mm: flat ? [p.mm[1], p.mm[0]] : p.mm,
+      m: pub.margin !== null && pub.margin !== undefined ? pub.margin : p.m,
+      name: p.name + (flat ? ' apaisado' : '')
+    });
+  }
   Ed.paper = paper;
+  Ed.rawPaper = rawPaper;
+  Ed.MM = MM;
+  /** Documento o publicacion: se ve la hoja entera, con sus margenes. */
+  function isSheet() { return pub.medium === 'periodico' && (pub.kind === 'documento' || pub.kind === 'publisher'); }
+  Ed.isSheet = isSheet;
+  Ed.isDoc = function () { return pub.medium === 'periodico' && pub.kind === 'documento'; };
+  Ed.isPub = function () { return pub.medium === 'periodico' && pub.kind === 'publisher'; };
+  Ed.kindName = function () {
+    return pub.medium !== 'periodico' ? 'Blog' : pub.kind === 'documento' ? 'Documento' : pub.kind === 'publisher' ? 'Publicación' : 'Periódico';
+  };
   Ed.paperName = function (id) { var p = paper(id); return p.name + ' ' + p.mm[0] + '×' + p.mm[1] + ' mm'; };
   function contentPx(p) { return { w: Math.round((p.mm[0] - 2 * p.m) * MM), h: Math.round((p.mm[1] - 2 * p.m) * MM) }; }
   function baseName(p) { return String(p || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop(); }
@@ -58,8 +104,16 @@
     if (p) {
       pub.medium = p.medium || 'blog';
       if (p.paper) pub.paper = p.paper;
+      pub.kind = pub.medium === 'periodico' ? (p.kind || 'periodico') : '';
+      pub.orient = p.orient === 'h' ? 'h' : 'v';
+      pub.margin = typeof p.margin === 'number' ? p.margin : null;
+      pub.docOpts = p.opts || {};
     } else {
       pub.medium = isWeblog(path) ? 'periodico' : 'blog';
+      pub.kind = pub.medium === 'periodico' ? 'periodico' : '';
+      pub.orient = 'v';
+      pub.margin = null;
+      pub.docOpts = {};
     }
     // la pagina ya esta montada cuando se sabe el tipo: la vista se pone despues
     setTimeout(Ed.applyView, 0);
@@ -76,18 +130,40 @@
 
   Ed.applyView = function () {
     var d = E.idoc;
+    if (d && !d.defaultView) return;   // a medio montar: se volvera a llamar al acabar
+    var sheet = d ? d.getElementById('wb-sheet') : null;
+    if (d && !sheet) {
+      sheet = d.createElement('style');
+      sheet.id = 'wb-sheet';
+      d.head.appendChild(sheet);
+    }
     if (pub.medium === 'periodico' && d) {
       var p = paper(), px = contentPx(p);
-      E.setWidth(px.w);
+      if (isSheet()) {
+        // la hoja entera sobre la mesa: el margen del papel se ve alrededor
+        // del texto. La barra de desplazamiento siempre esta, y su ancho se
+        // suma al del marco para que la hoja mida justo lo que el papel.
+        sheet.textContent = 'html { background: #8d929a; overflow-y: scroll; }\n' +
+          'body { width: ' + p.mm[0] + 'mm; min-height: ' + p.mm[1] + 'mm; padding: ' + p.m + 'mm !important; overflow-x: hidden; background: var(--bg-primary) !important; box-shadow: 0 0 0 1px #0000002e; }';
+        var bar = Math.max(0, d.defaultView.innerWidth - d.documentElement.clientWidth);
+        E.setWidth(Math.ceil(p.mm[0] * MM) + bar);
+      } else {
+        E.setWidth(px.w);
+        sheet.textContent = '';
+      }
       stage.classList.add('is-paper');
+      stage.classList.toggle('is-sheet', isSheet());
       d.documentElement.setAttribute('data-wb-paper', p.id);
+      d.documentElement.setAttribute('data-wb-kind', pub.kind || 'periodico');
       paperView = true;
     } else {
-      if (d) d.documentElement.removeAttribute('data-wb-paper');
+      if (d) { d.documentElement.removeAttribute('data-wb-paper'); d.documentElement.removeAttribute('data-wb-kind'); sheet.textContent = ''; }
       stage.classList.remove('is-paper');
+      stage.classList.remove('is-sheet');
       if (paperView) E.setWidth(0);
       paperView = false;
     }
+    if (Ed.onView) Ed.onView();
     drawGuides();
     if (pub.render) pub.render();
   };
@@ -128,9 +204,18 @@
 
   function computeCuts() {
     var d = E.idoc, w = d.defaultView, sy = w.scrollY;
-    var sh = contentPx(paper()).h, total = d.documentElement.scrollHeight;
-    var key = total + '|' + sh + '|' + d.body.innerHTML.length;
+    // en una publicacion cada pagina es una hoja justa: no hay cortes
+    if (pub.kind === 'publisher') return [];
+    var pp = paper();
+    // con la hoja entera a la vista, el texto empieza debajo del margen
+    var pad = isSheet() ? pp.m * MM : 0;
+    var sh = contentPx(pp).h, total = d.documentElement.scrollHeight - pad;
+    var key = total + '|' + sh + '|' + pad + '|' + d.body.innerHTML.length;
     if (cutCache.key === key) return cutCache.cuts;
+    // saltos de pagina puestos a mano
+    var breaks = Array.prototype.map.call(d.body.querySelectorAll('.wd-break'), function (el) {
+      return el.getBoundingClientRect().bottom + sy;
+    });
 
     var keeps = Array.prototype.map.call(d.body.querySelectorAll(KEEP), function (el) {
       var r = el.getBoundingClientRect();
@@ -138,10 +223,18 @@
     }).filter(function (k) { return k.bottom - k.top > 0 && k.bottom - k.top < sh * 0.9; });
     var texts = Array.prototype.filter.call(d.body.querySelectorAll(TEXT), function (el) { return !el.closest(KEEP); });
 
-    var cuts = [], start = 0;
+    var cuts = [], start = pad;
     for (var n = 1; n < 400; n++) {
       var nominal = start + sh;
-      if (nominal >= total) break;
+      var forced = breaks.filter(function (y) { return y > start + 1 && y <= nominal + 1; })[0];
+      if (forced) {
+        if (forced >= total - 2) break;
+        cuts.push({ n: n + 1, nominal: forced, segs: [], forced: true });
+        start = forced;
+        continue;
+      }
+      // con la hoja entera el alto minimo es el del papel: un par de pixeles de redondeo no son otra hoja
+      if (nominal >= total - (pad ? 3 : 0)) break;
       var segs = [];
       keeps.forEach(function (k) {
         if (k.top < nominal && k.bottom > nominal && k.top > start + 4) segs.push({ y: k.top, x0: k.left, x1: k.right });
@@ -173,7 +266,8 @@
 
   function drawGuides() {
     guides.textContent = '';
-    if (pub.medium !== 'periodico' || !E.idoc) return;
+    // mientras se monta otra pagina, el documento anterior ya no tiene ventana
+    if (pub.medium !== 'periodico' || !E.idoc || !E.idoc.defaultView) return;
     var frame = document.getElementById('pageFrame');
     var f = frame.getBoundingClientRect(), s = stage.getBoundingClientRect();
     var sy = E.idoc.defaultView.scrollY, y0 = f.top - s.top, x0 = f.left - s.left;
@@ -190,7 +284,7 @@
     computeCuts().forEach(function (c) {
       var top = y0 + c.nominal - sy;
       if (top < y0 - 400 || top > s.height + 400) return;
-      add('sheet-line', top, x0, f.width, 0, 'hoja ' + c.n);
+      add('sheet-line' + (c.forced ? ' is-forced' : ''), top, x0, f.width, 0, 'hoja ' + c.n);
       c.segs.forEach(function (g) {
         var gy = y0 + g.y - sy;
         // lo que sube a la hoja siguiente, sombreado; el corte real, en rojo
@@ -210,7 +304,12 @@
 
   /** Lo llama la barra de paginas al pintarse. */
   Ed.decorateBar = function (bar) {
-    if (pub.medium === 'periodico') {
+    if (isSheet()) {
+      var sheets = pub.kind === 'publisher' ? pub.pages.length : (E.idoc ? sheetsOf(E.idoc) : 0);
+      bar.appendChild(h('button', { type: 'button', class: 'pg-style pg-paper', title: 'Configurar página: papel, orientación, márgenes y numeración', 'data-action': 'page-setup' }, [
+        WB.ui.svgUse('ic-new'), h('span', { text: 'Página: ' + Ed.paperName() + ' · márgenes ' + paper().m + ' mm' + (sheets ? ' · ' + (pub.kind === 'publisher' ? '' : '≈ ') + sheets + (sheets === 1 ? ' hoja' : ' hojas') : '') })
+      ]));
+    } else if (pub.medium === 'periodico') {
       bar.appendChild(h('button', { type: 'button', class: 'pg-style pg-paper', title: 'Tamaño de papel de la publicación', onclick: function (ev) { paperMenu(ev.currentTarget); } }, [
         WB.ui.svgUse('ic-new'), h('span', { text: 'Papel: ' + Ed.paperName() + (E.idoc ? ' · ≈ ' + sheetsOf(E.idoc) + ' hojas' : '') })
       ]));
@@ -323,9 +422,14 @@
   function weblogBytes() {
     var files = [], used = '';
     var man = {
-      formato: 'weBlogger', version: 1, medio: 'periodico', paper: pub.paper, paperName: paper().name,
+      formato: 'weBlogger', version: 1, medio: 'periodico', clase: pub.kind || 'periodico', paper: pub.paper, paperName: paper().name,
       title: pub.pages[0].s.title || '', guardado: new Date().toISOString(), pages: []
     };
+    if (isSheet()) {
+      man.orient = pub.orient;
+      if (pub.margin !== null && pub.margin !== undefined) man.margin = pub.margin;
+      man.opts = pub.docOpts || {};
+    }
     pub.each(function (p, i, doc) {
       var n = i + 1;
       var html = D.buildHtml(doc, false, { css: n + '.css', js: n + '.js' });
@@ -427,7 +531,8 @@
         });
         return { s: parsed.s, body: tmp.innerHTML };
       });
-      Ed.pending = { medium: 'periodico', paper: man.paper || 'tabloide' };
+      var clase = man.clase === 'documento' || man.clase === 'publisher' ? man.clase : 'periodico';
+      Ed.pending = { medium: 'periodico', paper: man.paper || 'tabloide', kind: clase, orient: man.orient, margin: man.margin, opts: man.opts };
       return A.openDoc({ s: pages[0].s, body: pages[0].body }, path, true).then(function () {
         // openDoc vacia las imagenes al empezar: se registran ahora
         Object.keys(urls).forEach(function (rel) { D.assets.set(urls[rel].url, { rel: rel, blob: urls[rel].blob, savedIn: path }); });
@@ -488,6 +593,7 @@
     var where = medium === 'periodico' ? Ed.freeFile(slug) : A.freeFolder(slug);
     return where.then(function (path) {
       pub.medium = medium;
+      pub.kind = medium === 'periodico' ? 'periodico' : '';
       pub.pages.forEach(function (p) { p.s.path = path; });
       D.assets.forEach(function (a) { a.savedIn = null; });
       WB.ui.markDirty(true);
@@ -502,7 +608,7 @@
   var preview = document.getElementById('preview');
   var previewFrame = document.getElementById('previewFrame');
 
-  function showPreview(html, dict, sheetW) {
+  function showPreview(html, dict, sheetW, pad) {
     preview.hidden = false;
     previewFrame.onload = function () {
       previewFrame.onload = null;
@@ -515,7 +621,8 @@
       }
       if (sheetW) {
         var st = pd.createElement('style');
-        st.textContent = 'html,body{background:#5b6068!important}body{padding:28px 0}.wb-pg{width:' + sheetW + 'px;max-width:calc(100% - 24px);margin:0 auto 28px;box-shadow:0 14px 40px #0009}';
+        st.textContent = 'html,body{background:#5b6068!important}body{padding:28px 0}.wb-pg{width:' + sheetW + 'px;max-width:calc(100% - 24px);margin:0 auto 28px;box-shadow:0 14px 40px #0009}' +
+          (pad ? '.wb-pg{box-sizing:content-box;padding:' + pad + '}' : '');
         pd.head.appendChild(st);
       }
       pd.addEventListener('click', function (ev) {
@@ -544,7 +651,8 @@
   A.preview = function () {
     if (!E.idoc) return;
     if (pub.medium === 'periodico') {
-      return X.combined('').then(function (html) { showPreview(html, null, contentPx(paper()).w); });
+      var pv = paper();
+      return X.combined('').then(function (html) { showPreview(html, null, contentPx(pv).w, isSheet() ? pv.m + 'mm' : ''); });
     }
     if (pub.pages.length < 2) return basePreview();
     var idx = blogIndex(true);
@@ -559,6 +667,13 @@
     get: function () {
       var own = { id: 'weblog', ext: 'weblog', label: 'weBlogger (.weblog)', icon: 'ic-save' };
       var press = { id: 'imprenta', ext: 'pdf', label: 'PDF para imprenta (sangrado, marcas de corte, CMYK)…', icon: 'ic-new' };
+      if (isSheet()) {
+        // documento o publicacion: primero lo de oficina, la imprenta despues
+        var q = paper();
+        return [{ id: 'pdf-papel', ext: 'pdf', label: 'PDF · ' + q.name + ' ' + q.mm[0] + '×' + q.mm[1] + ' mm', icon: 'ic-new' }]
+          .concat(baseFormats.filter(function (f) { return f.id === 'docx' || f.id === 'doc'; }), [own, press],
+            baseFormats.filter(function (f) { return ['docx', 'doc', 'pdf-a3', 'pdf-a4'].indexOf(f.id) < 0; }));
+      }
       if (pub.medium === 'periodico') {
         var p = paper();
         return [press, { id: 'pdf-papel', ext: 'pdf', label: 'PDF · ' + p.name + ' ' + p.mm[0] + '×' + p.mm[1] + ' mm (impresora de oficina)', icon: 'ic-new' }]
@@ -570,7 +685,7 @@
   });
   X.MAKE['pdf-papel'] = function (path) {
     var p = paper();
-    return X.combined({ size: p.mm[0] + 'mm ' + p.mm[1] + 'mm', margin: p.m + 'mm' }).then(function (html) {
+    return X.combined({ size: p.mm[0] + 'mm ' + p.mm[1] + 'mm', margin: p.m + 'mm' }, undefined, Ed.printCss ? Ed.printCss() : '').then(function (html) {
       return WB.invoke('export_pdf', { html: html, pdf: path });
     });
   };
@@ -581,7 +696,7 @@
   WB.actions.browser = function () {
     if (!E.idoc) return;
     if (pub.medium === 'periodico') {
-      WB.ui.status('un periódico se ve como se imprimirá: F5, o Exportar → PDF');
+      WB.ui.status((isSheet() ? 'un documento' : 'un periódico') + ' se ve como se imprimirá: F5, o Exportar → PDF');
       return A.preview();
     }
     var go = function () { return WB.invoke('open_external', { path: WB.join(D.s.path, 'index.html') }); };
@@ -602,9 +717,18 @@
 
   var PRESS_KEY = 'wb.imprenta';
   function pressPrefs() {
-    var d = { paper: pub.paper, bleed: 3, cropMarks: true, registration: true, colorBar: true, cmyk: true, paperColor: false };
+    var d = { paper: pub.paper, bleed: 3, cropMarks: true, registration: true, colorBar: true, cmyk: true, paperColor: false, press: '' };
     try { return Object.assign(d, JSON.parse(localStorage.getItem(PRESS_KEY) || '{}'), { paper: pub.medium === 'periodico' ? pub.paper : (JSON.parse(localStorage.getItem(PRESS_KEY) || '{}').paper || pub.paper) }); } catch (e) { return d; }
   }
+
+  // Normas de impresion: lo que cambia de una a otra es la tinta que admite el papel.
+  var PRESS = [
+    { id: 'prensa', name: 'Papel prensa en rotativa (coldset) — ISO 12647-3 · tinta máx. 240 %', short: 'ISO 12647-3 (papel prensa)', ink: 240, ppi: 150 },
+    { id: 'estucado', name: 'Papel estucado, revista — ISO 12647-2 · tinta máx. 300 %', short: 'ISO 12647-2 (estucado)', ink: 300, ppi: 225 }
+  ];
+  function pressNorm(id) { return PRESS.filter(function (x) { return x.id === id; })[0] || PRESS[0]; }
+  Ed.PRESS = PRESS;
+  Ed.pressNorm = function (id) { return pressNorm(id || paper().press); };
 
   function pressDialog() {
     var o = pressPrefs();
@@ -617,14 +741,19 @@
     selPaper.value = o.paper;
     var selBleed = h('select', { class: 'input' }, [3, 4, 5].map(function (n) { return h('option', { value: String(n), text: n + ' mm' }); }));
     selBleed.value = String(o.bleed);
+    // la norma de impresion fija la carga maxima de tinta de la conversion a CMYK
+    var selPress = h('select', { class: 'input' }, PRESS.map(function (x) { return h('option', { value: x.id, text: x.name }); }));
+    selPress.value = o.press || paper(o.paper).press || 'prensa';
+    selPaper.addEventListener('change', function () { selPress.value = paper(selPaper.value).press || 'prensa'; });
     var chk = function (v) { var c = h('input', { type: 'checkbox' }); c.checked = !!v; return c; };
     var cCrop = chk(o.cropMarks), cReg = chk(o.registration), cBar = chk(o.colorBar), cCmyk = chk(o.cmyk), cPaper = chk(o.paperColor);
     var body = h('div', { class: 'press-form' }, [
       h('div', { class: 'press-cols' }, [row('Formato final (corte)', selPaper), row('Sangrado', selBleed)]),
+      row('Norma de impresión', selPress),
       row('Marcas de corte', cCrop, 'en las cuatro esquinas, por fuera del sangrado'),
       row('Marcas de registro', cReg, 'dianas en el centro de cada lado'),
       row('Barra de color', cBar, 'parches C, M, Y, K al 100 % y al 50 % en el margen inferior'),
-      row('Convertir a CMYK', cCmyk, 'texto negro a una sola tinta, carga máxima de tinta 300 %'),
+      row('Convertir a CMYK', cCmyk, 'texto negro a una sola tinta; la carga máxima de tinta, la de la norma elegida'),
       row('Imprimir el color de fondo del papel', cPaper, 'desactivado, el fondo queda sin tinta: el color lo da el papel de la bobina'),
       h('p', { class: 'pnote', text: 'Las fuentes van incrustadas. La conversión a CMYK es genérica, sin perfil ICC: para un PDF/X certificado, la imprenta aplicará su perfil al recibirlo.' })
     ]);
@@ -633,7 +762,7 @@
       buttons: [{ id: 'no', label: 'Cancelar', isCancel: true }, { id: 'ok', label: 'Crear el PDF…', variant: 'primary', isDefault: true }]
     }).then(function (id) {
       if (id !== 'ok') return null;
-      var r = { paper: selPaper.value, bleed: +selBleed.value, cropMarks: cCrop.checked, registration: cReg.checked, colorBar: cBar.checked, cmyk: cCmyk.checked, paperColor: cPaper.checked };
+      var r = { paper: selPaper.value, bleed: +selBleed.value, cropMarks: cCrop.checked, registration: cReg.checked, colorBar: cBar.checked, cmyk: cCmyk.checked, paperColor: cPaper.checked, press: selPress.value };
       try { localStorage.setItem(PRESS_KEY, JSON.stringify(r)); } catch (e) {}
       return r;
     });
@@ -647,6 +776,7 @@
       rep.cmyk === false ? ok(true, 'Color: se ha dejado en RGB') :
         ok(!rep.imagesLeftRgb && !rep.shadingsLeft, 'Color CMYK: ' + rep.colorsConverted + ' colores y ' + rep.shadingsConverted + ' degradados convertidos · imágenes en CMYK: ' + rep.imagesCmyk + ' de ' + rep.imagesTotal + (rep.imagesLeftRgb ? ' (' + rep.imagesLeftRgb + ' siguen en RGB)' : ''))
     ];
+    if (rep.cmyk !== false && rep.norm) items.push(ok(true, 'Norma: ' + rep.norm.short + ' · carga máxima de tinta ' + rep.norm.ink + ' %'));
     // que una pagina larga ocupe varias hojas es normal: es un dato, no un aviso
     var sheets = [];
     (rep.warnings || []).forEach(function (w) {
@@ -692,11 +822,12 @@
       return chain.then(function () {
         return WB.invoke('export_press_pdf', {
           pages: htmls, pdf: path,
-          opts: { trimW: p.mm[0], trimH: p.mm[1], bleed: b, slug: 10, cropMarks: o.cropMarks, registration: o.registration, colorBar: o.colorBar, cmyk: o.cmyk, title: pub.pages[0].s.title || '' }
+          opts: { trimW: p.mm[0], trimH: p.mm[1], bleed: b, slug: 10, cropMarks: o.cropMarks, registration: o.registration, colorBar: o.colorBar, cmyk: o.cmyk, title: pub.pages[0].s.title || '', inkLimit: pressNorm(o.press).ink }
         });
       }).then(function (rep) {
         busy.remove();
         rep.cmyk = o.cmyk;
+        rep.norm = pressNorm(o.press);
         WB.ui.status('PDF para imprenta: ' + path);
         return pressReport(rep, path);
       }, function (err) { busy.remove(); throw err; });
@@ -717,9 +848,11 @@
   function paperCard(p) {
     var ratio = p.mm[0] / p.mm[1];
     var shape = h('i', { class: 'ed-sheet' });
-    shape.style.width = Math.round(46 * ratio) + 'px';
+    // a escala real entre si: la sabana es la mas alta
+    shape.style.height = Math.round(66 * p.mm[1] / 597) + 'px';
+    shape.style.width = Math.round(66 * p.mm[1] / 597 * ratio) + 'px';
     var b = h('button', { type: 'button', class: 'ed-paper' + (p.id === chosenPaper ? ' is-sel' : ''), title: p.desc }, [
-      shape, h('b', { text: p.name }), h('small', { text: p.mm[0] + '×' + p.mm[1] + ' mm' })
+      shape, h('b', { text: p.name }), h('small', { text: p.mm[0] + '×' + p.mm[1] + ' mm' }), h('small', { class: 'ed-std', text: p.std || '' })
     ]);
     b.addEventListener('click', function () {
       chosenPaper = p.id;
@@ -729,9 +862,57 @@
     return b;
   }
 
+  /** Marca el papel elegido en las fichas. */
+  function pickPaper(id) {
+    chosenPaper = rawPaper(id).id;
+    if (paperBox) paperBox.querySelectorAll('.ed-paper').forEach(function (x, i) { x.classList.toggle('is-sel', PRESS_PAPERS[i].id === chosenPaper); });
+  }
+
+  /** Modelos por defecto (js/estilos-indice.js): un estilo listo de cada tipo, nacionales e internacionales. */
+  function modelBox() {
+    var defs = S.defaults || { nacional: [], internacional: [] };
+    if (!defs.nacional.length && !defs.internacional.length) return null;
+    var list = h('div', { class: 'ed-models' });
+    var tabs = [['nacional', 'Nacionales'], ['internacional', 'Internacionales']];
+    var cur = 'nacional';
+    function draw() {
+      list.textContent = '';
+      defs[cur].forEach(function (m) {
+        var sw = h('i', { class: 'ed-model-sw' });
+        sw.style.background = m.st.c[0];
+        sw.style.borderColor = m.st.c[2];
+        sw.style.color = m.st.c[1];
+        sw.textContent = 'Aa';
+        sw.style.fontFamily = WB.fontStack ? WB.fontStack(m.st.display) : '';
+        var b = h('button', { type: 'button', class: 'ed-model', title: m.st.name + ' — ' + m.st.ref + ' · papel: ' + rawPaper(m.papel).name }, [
+          sw, h('span', null, [h('b', { text: m.name }), h('small', { text: m.st.pais + ' · ' + rawPaper(m.papel).name.toLowerCase() })])
+        ]);
+        b.addEventListener('click', function () {
+          pickPaper(m.papel);
+          go('periodico', { style: m.id, filter: { rec: cur } });
+        });
+        list.appendChild(b);
+      });
+    }
+    var bar = h('div', { class: 'ed-model-tabs' }, tabs.map(function (tb) {
+      var b = h('button', { type: 'button', class: 'ed-model-tab' + (tb[0] === cur ? ' is-sel' : ''), text: tb[1] + ' (' + defs[tb[0]].length + ')' });
+      b.addEventListener('click', function () {
+        cur = tb[0];
+        bar.querySelectorAll('.ed-model-tab').forEach(function (x) { x.classList.toggle('is-sel', x === b); });
+        draw();
+      });
+      return b;
+    }));
+    draw();
+    return h('div', { class: 'ed-modelbox' }, [
+      h('div', { class: 'ed-model-head' }, [h('span', { class: 'ed-label', text: 'Empezar con un modelo por defecto' }), bar]),
+      list
+    ]);
+  }
+
   function buildChooser() {
     inTitle = h('input', { type: 'text', class: 'input ed-title', placeholder: 'Por ejemplo: La Gaceta de Portalba · número 1', spellcheck: false, autocomplete: 'off' });
-    paperBox = h('div', { class: 'ed-papers' }, PAPERS.map(paperCard));
+    paperBox = h('div', { class: 'ed-papers' }, PRESS_PAPERS.map(paperCard));
 
     var blog = h('section', { class: 'ed-card ed-blog' }, [
       h('div', { class: 'ed-icon' }, [WB.ui.svgUse('ic-globe')]),
@@ -754,8 +935,9 @@
       h('p', { text: 'Para imprimir: diarios, revistas y columnas de opinión en su tamaño de papel. Se maqueta sobre la hoja, viendo dónde corta cada una. Se guarda en formato .weblog y se exporta a PDF y Word.' }),
       h('span', { class: 'ed-label', text: 'Tamaño del papel' }),
       paperBox,
+      modelBox(),
       h('div', { class: 'ed-actions' }, [
-        h('button', { type: 'button', class: 'btn btn-primary', text: 'Elegir el estilo del periódico…', onclick: function () { go('periodico'); } })
+        h('button', { type: 'button', class: 'btn btn-primary', text: 'Ver todos los estilos: por país, tipo y época…', onclick: function () { go('periodico'); } })
       ])
     ]);
 
@@ -765,7 +947,12 @@
           h('div', null, [h('h2', { text: 'Nueva edición' }), h('p', { text: '¿Qué vas a publicar?' })]),
           h('button', { type: 'button', class: 'btn', text: 'Cerrar (Esc)', onclick: Ed.closeChooser })
         ]),
-        h('label', { class: 'ed-field' }, [h('span', { text: 'Titular de portada o nombre de la edición' }), inTitle]),
+        h('label', { class: 'ed-field' }, [h('span', { text: 'Titular de portada, título del documento o nombre de la edición' }), inTitle]),
+        Ed.blankCards ? Ed.blankCards(function () { return inTitle.value.trim(); }) : null,
+        Ed.typeGrid ? h('div', { class: 'ed-types' }, [
+          h('span', { class: 'ed-label', text: 'O empieza de un tipo ya maquetado: carta, currículum, cartel…' }),
+          Ed.typeGrid(function (ty) { var t = inTitle.value.trim(); Ed.closeChooser(); Ed.newOfType(ty.id, t); })
+        ]) : null,
         h('div', { class: 'ed-cards' }, [blog, paperCardEl])
       ])
     ]);
@@ -773,10 +960,10 @@
 
   }
 
-  function go(medium) {
+  function go(medium, extra) {
     var name = inTitle.value.trim();
     Ed.closeChooser();
-    WB.gallery.open('article', { medium: medium, paper: medium === 'periodico' ? chosenPaper : null, name: name });
+    WB.gallery.open('article', Object.assign({ medium: medium, paper: medium === 'periodico' ? chosenPaper : null, name: name, filter: {} }, extra || {}));
   }
 
   Ed.openChooser = function () {
@@ -805,7 +992,11 @@
     return baseGallery(m);
   };
   WB.actions.medium = function (m) { return Ed.convert(m); };
-  WB.ui.checks.medium = function (v) { return !!E.idoc && pub.medium === v; };
+  WB.ui.checks.medium = function (v) {
+    if (!E.idoc) return false;
+    return v === 'periodico' ? pub.medium === 'periodico' && (!pub.kind || pub.kind === 'periodico') : pub.medium === v;
+  };
+  WB.ui.checks.kind = function (v) { return !!E.idoc && pub.medium === 'periodico' && pub.kind === v; };
 
   // abrir con doble clic un .weblog desde el explorador
   setTimeout(function () {

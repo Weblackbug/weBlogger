@@ -211,11 +211,13 @@
         art.appendChild(h('img', { src: 'data:image/' + ext.replace('jpg', 'jpeg').replace('svg', 'svg+xml') + ';base64,' + b64, alt: '' }));
       }).catch(function () {});
     }
-    var card = h('div', { class: 'card' + (a.kind === 'periodico' ? ' is-weblog' : ''), tabIndex: 0, title: a.path }, [
+    var weblog = !!a.kind && a.kind !== 'blog';
+    var kindLabel = { periodico: 'Periódico · ', documento: 'Documento · ', publisher: 'Publicación · ' }[a.kind] || 'Blog · ';
+    var card = h('div', { class: 'card' + (weblog ? ' is-weblog is-' + a.kind : ''), tabIndex: 0, title: a.path }, [
       art,
       h('div', { class: 'card-body' }, [
         h('span', { class: 'card-name', text: a.title || a.name }),
-        h('span', { class: 'card-sub', text: (a.kind === 'periodico' ? 'Periódico · ' : 'Blog · ') + a.name }),
+        h('span', { class: 'card-sub', text: kindLabel + a.name }),
         h('span', { class: 'card-meta', text: when(a.modified) })
       ]),
       h('div', { class: 'card-tools' }, [
@@ -225,9 +227,10 @@
           ev.stopPropagation();
           WB.dlg.show({
             kind: 'warn', title: 'Borrar el artículo',
-            message: 'Se borrará del disco la carpeta entera de «' + (a.title || a.name) + '», con su HTML, CSS, JavaScript e imágenes. No se puede deshacer.',
+            message: weblog ? 'Se borrará del disco el archivo de «' + (a.title || a.name) + '», con todas sus páginas e imágenes. No se puede deshacer.'
+              : 'Se borrará del disco la carpeta entera de «' + (a.title || a.name) + '», con su HTML, CSS, JavaScript e imágenes. No se puede deshacer.',
             detail: a.path,
-            buttons: [{ id: 'no', label: 'Cancelar', isCancel: true, isDefault: true }, { id: 'si', label: 'Borrar la carpeta', variant: 'danger' }]
+            buttons: [{ id: 'no', label: 'Cancelar', isCancel: true, isDefault: true }, { id: 'si', label: weblog ? 'Borrar el archivo' : 'Borrar la carpeta', variant: 'danger' }]
           }).then(function (id) {
             if (id !== 'si') return;
             return WB.invoke('remove_article', { path: a.path }).then(function () { WB.ui.status('borrado: ' + a.name); renderLibrary(); });
@@ -274,6 +277,9 @@
     library.appendChild(h('div', { class: 'lib-start' }, [
       start('blog', 'ic-globe', 'Blog', 'Para la web: ' + WB.TEMPLATES.length + ' plantillas, de la estructura BitxoSOFT a portadas a toda pantalla y fondos de imagen o textura.', 'Se guarda como sitio web · HTML, CSS y JavaScript', 'templates'),
       start('print', 'ic-masthead', 'Periódico o revista', 'Para imprimir en su tamaño de papel, viendo dónde corta cada hoja.', 'PDF de imprenta con sangrado, marcas de corte y CMYK · Word · .weblog'),
+      start('doc', 'ic-para', 'Documento en blanco', 'Como en un procesador de textos: un folio A4 con sus márgenes para escribir cartas, informes y trabajos.', 'Saltos de página y numeración · PDF · Word · .weblog', 'blank:documento'),
+      start('pub', 'ic-cards', 'Publicación en blanco', 'Como en un programa de autoedición: cuadros de texto, imágenes y formas que se colocan libremente en la hoja.', 'Carteles, folletos, boletines y tarjetas · PDF · .weblog', 'blank:publisher'),
+      start('types', 'ic-book', 'De un tipo', 'Carta, currículum, informe, acta, cartel, folleto tríptico, tarjeta de visita, invitación y diploma, ya maquetados.', ((WB.edition.TYPES && WB.edition.TYPES.length) || 9) + ' tipos · se cambian los textos de ejemplo', 'tipo'),
       start('styles', 'ic-palette', ((WB.styles && WB.styles.list.length) || 0) + ' estilos de prensa', 'Diarios de sábana, tabloides, semanarios, revistas y prensa del corazón de medio mundo.', 'Cada página, con el suyo')
     ]));
 
@@ -564,6 +570,8 @@
         'Supr            borrar el bloque (sin el cursor en un texto)',
         'Esc             salir del texto / seleccionar el contenedor',
         'Intro           párrafo nuevo     Mayús+Intro  salto de línea',
+        'Ctrl+Intro      salto de página (documentos y periódicos)',
+        'Flechas         mover el marco seleccionado 1 mm (Mayús: 5 mm), en publicaciones',
         'F5              vista previa',
         'F9              plegar el panel',
         'F11             pantalla completa'
@@ -576,6 +584,7 @@
   function insertItems() {
     var out = [];
     WB.CATALOG.forEach(function (c) {
+      if (WB.edition && WB.edition.catVisible && !WB.edition.catVisible(c)) return;
       out.push({
         icon: c.items[0].icon, label: c.cat, need: 'doc',
         sub: c.items.map(function (it) { return { icon: it.icon, label: it.name, action: 'insert:' + it.id }; })
@@ -617,6 +626,9 @@
     {
       label: 'Archivo', items: [
         { icon: 'ic-new', label: 'Nueva edición…', accel: 'Ctrl+N', action: 'edition' },
+        { icon: 'ic-para', label: 'Nuevo documento en blanco (estilo Word)', action: 'blank:documento' },
+        { icon: 'ic-cards', label: 'Nueva publicación en blanco (estilo Publisher)', action: 'blank:publisher' },
+        { icon: 'ic-book', label: 'Nuevo de un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
         { icon: 'ic-globe', label: 'Nuevo blog con plantilla… (' + WB.TEMPLATES.length + ')', action: 'templates' },
         { icon: 'ic-sparkle', label: 'Capturar estilo de página…', action: 'capture' },
         { icon: 'ic-book', label: 'Biblioteca', accel: 'Ctrl+O', action: 'library' },
@@ -671,9 +683,12 @@
         { icon: 'ic-plus', label: 'Página nueva', action: 'page-new' },
         { icon: 'ic-plus', label: 'Página con otro estilo de prensa…', action: 'gallery:page' },
         { icon: 'ic-palette', label: 'Cambiar el estilo de la página…', action: 'gallery:restyle' },
+        { icon: 'ic-check', label: 'Revisar normas de edición e imprenta…', action: 'norms' },
         { group: 'Tipo de publicación' },
         { icon: 'ic-globe', label: 'Blog (web, lectura seguida)', action: 'medium:blog', check: 'medium:blog' },
         { icon: 'ic-masthead', label: 'Periódico o revista (papel)', action: 'medium:periodico', check: 'medium:periodico' },
+        { icon: 'ic-settings', label: 'Configurar página: orientación, márgenes, numeración…', action: 'page-setup' },
+        { icon: 'ic-divider', label: 'Insertar salto de página', accel: 'Ctrl+Intro', action: 'page-break' },
         { icon: 'ic-new', label: 'Tamaño del papel', need: 'paper', sub: function () { return WB.edition.PAPERS.map(function (p) { return { label: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm', action: 'paper:' + p.id, check: 'paper:' + p.id, disabled: WB.pub.medium !== 'periodico' }; }); } },
         { sep: true },
         { icon: 'ic-up', label: 'Página anterior', accel: 'Ctrl+RePág', action: 'page-prev' },

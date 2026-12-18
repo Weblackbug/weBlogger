@@ -32,6 +32,16 @@ pub struct PressOpts {
     pub color_bar: bool,
     pub cmyk: bool,
     pub title: String,
+    /// Carga total de tinta maxima, en % (papel prensa ISO 12647-3: 240;
+    /// estucado ISO 12647-2: 300). Sin indicar, 300.
+    #[serde(default)]
+    pub ink_limit: Option<f64>,
+}
+
+/// Limite de tinta de la exportacion en curso, en %.
+static INK_LIMIT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(300);
+fn ink_limit() -> f64 {
+    INK_LIMIT.load(std::sync::atomic::Ordering::Relaxed) as f64 / 100.0
 }
 
 #[derive(Serialize, Default, Clone, Debug)]
@@ -122,6 +132,10 @@ fn press_in(dir: &Path, pages: &[String], pdf: &str, opts: &PressOpts) -> Result
 
 /// Postproceso de un PDF salido del navegador: CMYK, cajas y marcas.
 pub fn postprocess(doc: &mut Document, opts: &PressOpts, rep: &mut PressReport) -> Result<(), String> {
+    INK_LIMIT.store(
+        opts.ink_limit.unwrap_or(300.0).clamp(200.0, 400.0).round() as u32,
+        std::sync::atomic::Ordering::Relaxed,
+    );
     if opts.cmyk {
         convert_objects(doc, rep);
     }
@@ -154,7 +168,7 @@ pub fn finish(doc: &mut Document, opts: &PressOpts, rep: &mut PressReport) {
 /* --------------------------------------------------------------- color -- */
 
 /// RGB (0..1) a CMYK. Los grises van solo a negro; el resto con GCR y la
-/// carga total de tinta limitada al 300 %.
+/// carga total de tinta limitada (300 % por defecto; 240 % en papel prensa).
 pub fn rgb_to_cmyk(r: f64, g: f64, b: f64) -> [f64; 4] {
     let (r, g, b) = (r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0));
     let mx = r.max(g).max(b);
@@ -169,9 +183,10 @@ pub fn rgb_to_cmyk(r: f64, g: f64, b: f64) -> [f64; 4] {
     let mut m = (1.0 - g - k) / d;
     let mut y = (1.0 - b - k) / d;
     let total = c + m + y + k;
-    if total > 3.0 {
+    let lim = ink_limit();
+    if total > lim {
         let cmy = c + m + y;
-        let f = ((cmy - (total - 3.0)) / cmy).max(0.0);
+        let f = ((cmy - (total - lim)) / cmy).max(0.0);
         c *= f;
         m *= f;
         y *= f;
@@ -1371,6 +1386,7 @@ mod tests {
             color_bar: true,
             cmyk,
             title: "Prueba ñ".into(),
+            ink_limit: None,
         }
     }
 
@@ -1801,6 +1817,7 @@ img {{ position:absolute; top:160mm; left:20mm; width:120mm; }}
             color_bar: true,
             cmyk: true,
             title: "Prueba de imprenta".into(),
+            ink_limit: None,
         };
         let out = std::env::temp_dir().join("weblogger-imprenta-prueba.pdf");
         let out_s = out.to_string_lossy().into_owned();
@@ -1948,6 +1965,7 @@ img.p {{ position:absolute; top:280mm; left:150mm; width:60mm; }}
             color_bar: true,
             cmyk: true,
             title: "Auditoría de imprenta".into(),
+            ink_limit: None,
         };
         let out = std::env::temp_dir().join("weblogger-imprenta-auditoria.pdf");
         let rep = press(&[page(1), page(2), page(3)], &out.to_string_lossy(), &o).unwrap();

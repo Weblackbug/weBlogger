@@ -424,7 +424,7 @@
 
   function splittable(host) {
     if (host.tagName === 'LI') return true;
-    return /^(P|H2|H3|H4)$/.test(host.tagName) && inSlot(host);
+    return /^(P|H1|H2|H3|H4)$/.test(host.tagName) && inSlot(host);
   }
 
   function caretTo(el, atEnd) {
@@ -472,6 +472,8 @@
 
     if (ev.key === 'Enter') {
       ev.preventDefault();
+      // Ctrl+Intro: salto de pagina (documentos, js/documentos.js)
+      if ((ev.ctrlKey || ev.metaKey) && WB.edition && WB.edition.pageBreak) { WB.edition.pageBreak(host); return; }
       if (host.tagName === 'PRE') { d.execCommand('insertText', false, '\n'); return; }
       if (ev.shiftKey || !splittable(host)) {
         if (ev.shiftKey || /^(P|H1|H2|H3|H4|CITE|TD|TH)$/.test(host.tagName)) d.execCommand('insertLineBreak');
@@ -709,7 +711,8 @@
       var r2 = kids[i].getBoundingClientRect();
       if (y < r2.top + r2.height / 2) { before = kids[i]; break; }
     }
-    return { container: container, before: before, line: lineAt(container, before) };
+    // pt: donde se ha soltado, para las hojas de marcos libres (js/documentos.js)
+    return { container: container, before: before, line: lineAt(container, before), pt: { x: x, y: y } };
   }
 
   function lineAt(container, before) {
@@ -788,6 +791,8 @@
   document.getElementById('ovGrip').addEventListener('pointerdown', function (ev) {
     var el = E.sel;
     if (!el || !E.isFree(el)) return;
+    // un marco libre no cambia de hueco: se mueve por la hoja
+    if (WB.frames && WB.frames.grab(ev, el)) return;
     var k = kindOf(el);
     if (k === 'item') { WB.ui.status('este elemento se ordena con las flechas'); return; }
     var t = WB.typeOf(el);

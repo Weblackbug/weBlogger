@@ -55,6 +55,8 @@
   <symbol id="ic-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v7M14 11v7"/></g></symbol>
   <symbol id="ic-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></g></symbol>
   <symbol id="ic-chevron-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M9 6l6 6-6 6"/></g></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></g></symbol>
+  <symbol id="ic-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></g></symbol>
   <symbol id="ic-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M5 13l4 4L19 7"/></g></symbol>
   <symbol id="ic-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><rect x="3" y="4" width="18" height="16"/><path d="M7 10l2.5 2.5L7 15M12 15h5"/></g></symbol>
   <symbol id="ic-logo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><path d="M2.5 8h19"/><path d="M6 11.5l1.6 6 1.9-5 1.9 5 1.6-6M15 17.5v-6h2.2a1.4 1.4 0 0 1 0 2.9H15h2.6a1.5 1.5 0 0 1 0 3.1z"/></g></symbol>
@@ -187,15 +189,11 @@
       <button class="icon-btn" type="button" data-dock-side="bottom" title="Panel abajo"><svg viewBox="0 0 24 24"><use href="#ic-dock-bottom"></use></svg></button>
     </div>
     <button class="icon-btn" type="button" data-action="app-theme" title="Aplicación en claro u oscuro"><svg viewBox="0 0 24 24"><use href="#ic-sun"></use></svg></button>
-    <label class="tool-field">
+    <button id="themeBtn" class="tool-field theme-pick" type="button" aria-haspopup="true" aria-label="Tema de la aplicación" title="Tema de la aplicación">
       <svg viewBox="0 0 24 24"><use href="#ic-palette"></use></svg>
-      <select id="themeSelect" aria-label="Tema de la aplicación">
-        <option value="light">claro</option>
-        <option value="dark">oscuro</option>
-        <option value="metal">metal</option>
-        <option value="blue">azul</option>
-      </select>
-    </label>
+      <span id="themeName">oscuro</span>
+      <svg class="theme-chev" viewBox="0 0 24 24"><use href="#ic-chevron-down"></use></svg>
+    </button>
   </div>
 
   <!-- ---------- cinta de formato de texto ---------- -->
@@ -386,6 +384,7 @@
 <script src="./js/estilos/europa.js"></script>
 <script src="./js/estilos/revistas.js"></script>
 <script src="./js/estilos/mundo.js"></script>
+<script src="./js/estilos-indice.js"></script>
 <script src="./js/maquetas/sabana.js"></script>
 <script src="./js/maquetas/referencia.js"></script>
 <script src="./js/maquetas/tabloide.js"></script>
@@ -413,7 +412,10 @@
 <script src="./js/redaccion.js"></script>
 <script src="./js/fondos.js"></script>
 <script src="./js/captura.js"></script>
+<script src="./js/normas.js"></script>
 <script src="./js/enlaces.js"></script>
+<script src="./js/documentos.js"></script>
+<script src="./js/tipos.js"></script>
 <script src="./js/disponible.js"></script>
 <script src="./js/ocupado.js"></script>
 </body>

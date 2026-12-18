@@ -136,7 +136,8 @@ struct Article {
     description: String,
     cover: String,
     modified: u64,
-    /// "blog" (carpeta con su web) o "periodico" (archivo .weblog)
+    /// "blog" (carpeta con su web) o, para un archivo .weblog, su clase:
+    /// "periodico", "documento" o "publisher"
     kind: String,
 }
 
@@ -196,14 +197,20 @@ fn weblog_info(path: &Path) -> Option<Article> {
     let stem = path.file_stem()?.to_string_lossy().into_owned();
     let pages = man.get("pages").and_then(|p| p.as_array()).map(|a| a.len()).unwrap_or(0);
     let paper = man.get("paperName").and_then(|v| v.as_str()).unwrap_or("");
+    // la clase de la edicion: un .weblog sin ella es un periodico
+    let (kind, label) = match man.get("clase").and_then(|v| v.as_str()) {
+        Some("documento") => ("documento", "Documento"),
+        Some("publisher") => ("publisher", "Publicación"),
+        _ => ("periodico", "Periódico"),
+    };
     Some(Article {
         name: path.file_name()?.to_string_lossy().into_owned(),
         path: path.to_string_lossy().into_owned(),
         title: man.get("title").and_then(|v| v.as_str()).unwrap_or(&stem).to_string(),
-        description: format!("Periódico · {paper} · {pages} páginas"),
+        description: format!("{label} · {paper} · {pages} páginas"),
         cover: String::new(),
         modified: modified_secs(path),
-        kind: "periodico".into(),
+        kind: kind.into(),
     })
 }
 

@@ -134,8 +134,9 @@
     paneBlocks.textContent = '';
     paneBlocks.appendChild(note('Arrastra un elemento a la página, o haz clic para añadirlo debajo de lo seleccionado.'));
     WB.CATALOG.forEach(function (cat) {
-      paneBlocks.appendChild(h('h4', { class: 'blk-cat', text: cat.cat }));
-      var grid = h('div', { class: 'blk-grid' });
+      // `only`: categorias que solo valen en una clase de edicion (js/documentos.js)
+      paneBlocks.appendChild(h('h4', { class: 'blk-cat', text: cat.cat, 'data-only': cat.only || '' }));
+      var grid = h('div', { class: 'blk-grid', 'data-only': cat.only || '' });
       cat.items.forEach(function (it) {
         var b = h('button', { type: 'button', class: 'blk', title: it.name }, [icon(it.icon), h('span', { text: it.name })]);
         b.addEventListener('pointerdown', function (ev) {
@@ -941,6 +942,7 @@
   };
 
   P.h = h;
+  P.buildBlocks = buildBlocks;   // el catalogo puede crecer despues (js/documentos.js)
   P.ui = { group: group, field: field, fRange: fRange, fColor: fColor, fSelect: fSelect, fText: fText, fCheck: fCheck, fBtns: fBtns, note: note };
   buildBlocks();
 })();

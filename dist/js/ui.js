@@ -217,20 +217,40 @@
 
   /* ========================================================== tema ====== */
 
-  var themeSelect = document.getElementById('themeSelect');
+  // El tema se elige con un menu propio (no un <select> nativo: su lista
+  // salia diminuta y sin iconos).
+  var THEME_INFO = {
+    light: { name: 'claro', label: 'Claro', icon: 'ic-sun' },
+    dark: { name: 'oscuro', label: 'Oscuro', icon: 'ic-moon' },
+    metal: { name: 'metal', label: 'Metal', icon: 'ic-palette' },
+    blue: { name: 'azul', label: 'Azul', icon: 'ic-palette' }
+  };
+  var themeBtn = document.getElementById('themeBtn');
+  var themeName = document.getElementById('themeName');
 
   function setTheme(name, persist) {
     var t = THEMES.indexOf(name) > -1 ? name : 'dark';
     html.dataset.theme = t;
-    if (themeSelect.value !== t) themeSelect.value = t;
-    document.getElementById('statusTheme').textContent = 'tema: ' + t;
+    themeName.textContent = THEME_INFO[t].name;
+    document.getElementById('statusTheme').textContent = 'tema: ' + THEME_INFO[t].name;
     if (persist !== false) WB.cfg.set(WB.cfg.K.theme, t);
     return t;
   }
 
-  themeSelect.addEventListener('change', function () {
-    setTheme(themeSelect.value);
-    status('tema de la aplicacion: ' + themeSelect.value);
+  themeBtn.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    if (openPops.length && activeRoot === themeBtn) { closeMenus(); return; }
+    closeMenus();
+    activeRoot = themeBtn;
+    themeBtn.setAttribute('aria-expanded', 'true');
+    var items = [{ group: 'Tema de la aplicación' }].concat(THEMES.map(function (t) {
+      return { icon: THEME_INFO[t].icon, label: THEME_INFO[t].label, action: 'theme-set:' + t, check: 'theme:' + t };
+    }));
+    var pop = openPop(items, 0, themeBtn, null);
+    pop.classList.add('is-big');
+    // alineado al borde derecho del boton (esta al final de la barra)
+    var r = themeBtn.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+    pop.style.left = Math.max(6, Math.round(r.right - pr.width)) + 'px';
   });
 
   /* ========================================================== panel ===== */

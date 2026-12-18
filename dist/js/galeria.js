@@ -15,6 +15,7 @@
   var h = P.h;
   var G = WB.gallery = {};
   var layer = null, grid, count, inName, inSearch, selGroup, selLayout, titleEl, subEl;
+  var selPais, selTipo, selEpoca, selColor, selPapel, selRec, btnReset;
   var pv = {};
   var mode = 'article';
   var job = 0, chosen = null, pvTimer = 0;
@@ -83,7 +84,9 @@
     var l = S.layouts[st.maqueta];
     pv.name.textContent = st.name;
     pv.ref.textContent = st.ref;
-    pv.meta.textContent = groupName(st.grupo) + ' · maqueta ' + (l ? l.name.toLowerCase() : st.maqueta) +
+    var paperOf = WB.edition && WB.edition.PAPERS ? WB.edition.PAPERS.filter(function (pp) { return pp.id === st.papel; })[0] : null;
+    pv.meta.textContent = (st.pais ? st.pais + ' · ' : '') + (st.tipo ? S.tipoName(st.tipo) + ' · ' : '') + (st.epoca ? S.epocaName(st.epoca) + ' · ' : '') +
+      (paperOf ? 'papel habitual: ' + paperOf.name.toLowerCase() + ' · ' : '') + 'maqueta ' + (l ? l.name.toLowerCase() : st.maqueta) +
       ' · titulares en ' + st.display + ' · texto en ' + st.body;
     pv.mast.textContent = st.mast;
     pv.swatches.textContent = '';
@@ -116,6 +119,36 @@
     S.groups.forEach(function (g) { selGroup.appendChild(h('option', { value: g.id, text: g.name + ' (' + g.items.length + ')' })); });
     selLayout.appendChild(h('option', { value: '', text: 'Todas las maquetas' }));
     S.layoutList.forEach(function (l) { selLayout.appendChild(h('option', { value: l.id, text: l.name })); });
+
+    // filtros del indice (js/estilos-indice.js): pais, tipo, epoca, color, papel y modelos por defecto
+    var F = S.facets || { pais: [], tipo: [], epoca: [], color: [], papel: {} };
+    function sel(first, items) {
+      var s = h('select', { class: 'input' }, [h('option', { value: '', text: first })]);
+      items.forEach(function (it) { s.appendChild(h('option', { value: it.id, text: it.name + ' (' + it.n + ')', title: it.desc || '' })); });
+      s.addEventListener('change', fill);
+      return s;
+    }
+    selPais = h('select', { class: 'input' }, [h('option', { value: '', text: 'Todos los países' })]);
+    F.pais.forEach(function (g) {
+      var og = h('optgroup', { label: g.group });
+      og.appendChild(h('option', { value: '@' + g.group, text: 'Todo: ' + g.group }));
+      g.items.forEach(function (it) { og.appendChild(h('option', { value: it.id, text: it.name + ' (' + it.n + ')' })); });
+      selPais.appendChild(og);
+    });
+    selPais.addEventListener('change', fill);
+    selTipo = sel('Todos los tipos', F.tipo);
+    selEpoca = sel('Todas las épocas', F.epoca);
+    selColor = sel('Cualquier color', F.color);
+    var papers = (WB.edition && WB.edition.PAPERS) || [];
+    selPapel = sel('Cualquier papel', papers.filter(function (pp) { return F.papel[pp.id]; }).map(function (pp) { return { id: pp.id, name: 'Pensados para ' + pp.name.toLowerCase(), n: F.papel[pp.id] }; }));
+    selRec = h('select', { class: 'input' }, [
+      h('option', { value: '', text: 'Todo el catálogo' }),
+      h('option', { value: 'todos', text: 'Modelos por defecto' }),
+      h('option', { value: 'nacional', text: 'Por defecto · nacionales' }),
+      h('option', { value: 'internacional', text: 'Por defecto · internacionales' })
+    ]);
+    selRec.addEventListener('change', fill);
+    btnReset = h('button', { type: 'button', class: 'btn btn-ghost gal-reset', text: 'Quitar filtros', onclick: function () { G.setFilter({}); } });
 
     inSearch.addEventListener('input', fill);
     selGroup.addEventListener('change', fill);
@@ -153,6 +186,15 @@
         h('label', { class: 'gal-field' }, [h('span', { text: 'Maqueta' }), selLayout]),
         count
       ]),
+      h('div', { class: 'gal-tools gal-filters' }, [
+        h('label', { class: 'gal-field' }, [h('span', { text: 'Modelos' }), selRec]),
+        h('label', { class: 'gal-field' }, [h('span', { text: 'País' }), selPais]),
+        h('label', { class: 'gal-field' }, [h('span', { text: 'Tipo de publicación' }), selTipo]),
+        h('label', { class: 'gal-field' }, [h('span', { text: 'Época' }), selEpoca]),
+        h('label', { class: 'gal-field' }, [h('span', { text: 'Color' }), selColor]),
+        h('label', { class: 'gal-field' }, [h('span', { text: 'Papel' }), selPapel]),
+        btnReset
+      ]),
       h('div', { class: 'gal-body' }, [grid, pv.box])
     ]);
     document.body.appendChild(layer);
@@ -168,7 +210,8 @@
     var c = h('button', { type: 'button', class: 'gal-card', title: st.ref || st.name, 'data-style': st.id }, [
       S.thumb(st),
       h('span', { class: 'gal-card-name', text: st.name }),
-      h('span', { class: 'gal-card-meta', text: groupName(st.grupo) + (l ? ' · ' + l.name : '') })
+      h('span', { class: 'gal-card-meta', text: (st.pais || groupName(st.grupo)) + ' · ' + (st.tipo ? S.tipoName(st.tipo) : (l ? l.name : '')) }),
+      st.recomendado ? h('span', { class: 'gal-card-star', title: 'Modelo por defecto ' + (st.recomendado === 'nacional' ? 'nacional' : 'internacional'), text: '★ por defecto' }) : null
     ]);
     c.addEventListener('click', function () { showPreview(st); });
     c.addEventListener('dblclick', function () { choose(st); });
@@ -181,11 +224,21 @@
     var list = S.list.filter(function (st) {
       if (selGroup.value && st.grupo !== selGroup.value) return false;
       if (selLayout.value && st.maqueta !== selLayout.value) return false;
+      if (selPais.value && (selPais.value.charAt(0) === '@' ? st.continente !== selPais.value.slice(1) : st.pais !== selPais.value)) return false;
+      if (selTipo.value && st.tipo !== selTipo.value) return false;
+      if (selEpoca.value && st.epoca !== selEpoca.value) return false;
+      if (selColor.value && st.color !== selColor.value) return false;
+      if (selPapel.value && st.papel !== selPapel.value) return false;
+      if (selRec.value && (selRec.value === 'todos' ? !st.recomendado : st.recomendado !== selRec.value)) return false;
       if (!q.length) return true;
-      var hay = norm(st.name + ' ' + st.ref + ' ' + st.mast + ' ' + st.maqueta + ' ' + groupName(st.grupo) + ' ' + st.display + ' ' + st.body + ' ' + Object.keys(st.t).map(function (k) { return st.t[k]; }).join(' '));
+      var hay = norm(st.name + ' ' + st.ref + ' ' + st.mast + ' ' + st.maqueta + ' ' + groupName(st.grupo) + ' ' + (st.pais || '') + ' ' + (st.continente || '') + ' ' + (st.tipo ? S.tipoName(st.tipo) : '') + ' ' + (st.epoca ? S.epocaName(st.epoca) : '') + ' ' + st.display + ' ' + st.body + ' ' + Object.keys(st.t).map(function (k) { return st.t[k]; }).join(' '));
       return q.every(function (w) { return hay.indexOf(w) > -1; });
     });
+    // los modelos por defecto, delante
+    if (selRec.value) list.sort(function (a, b) { return (a.recomendado === 'nacional' ? 0 : 1) - (b.recomendado === 'nacional' ? 0 : 1) || a.n - b.n; });
     count.textContent = list.length + ' de ' + S.list.length + ' estilos';
+    var filtered = !!(selGroup.value || selLayout.value || selPais.value || selTipo.value || selEpoca.value || selColor.value || selPapel.value || selRec.value || inSearch.value.trim());
+    btnReset.disabled = !filtered;
     grid.textContent = '';
     grid.scrollTop = 0;
     if (!list.length) { grid.appendChild(h('p', { class: 'lib-empty', text: 'Ningún estilo coincide con esa búsqueda.' })); return; }
@@ -241,7 +294,7 @@
     loadFonts();
     WB.ui.closeMenus();
     var kind = mode === 'article' && G.opts && G.opts.medium === 'periodico' ? 'Periódico · ' + WB.edition.paperName(G.opts.paper) :
-      mode === 'article' ? 'Blog' : (WB.pub.medium === 'periodico' ? 'Periódico' : 'Blog');
+      mode === 'article' ? 'Blog' : WB.edition.kindName();
     titleEl.textContent = MODES[mode].title + ' (' + kind + ') — ' + S.list.length + ' estilos de prensa';
     subEl.textContent = MODES[mode].sub;
     layer.querySelector('.gal-field-name').hidden = mode === 'restyle' || (mode === 'page' && WB.pub.medium === 'periodico');
@@ -250,12 +303,29 @@
     inName.value = (mode === 'article' && G.opts && G.opts.name) || '';
     inName.placeholder = MODES[mode].def;
     chosen = mode === 'restyle' ? S.byId[D.s.style] || null : chosen;
+    if (opts && opts.style && S.byId[opts.style]) chosen = S.byId[opts.style];
     layer.hidden = false;
+    if (opts && opts.filter) setFilter(opts.filter);
     fill();
     if (chosen) showPreview(chosen);
     requestAnimationFrame(fitPreview);
     (layer.querySelector('.gal-field-name').hidden ? inSearch : inName).focus();
   };
+
+  /** Pone los filtros: { rec, pais, tipo, epoca, color, papel, grupo, maqueta, q }. Lo que falta se quita. */
+  function setFilter(f) {
+    f = f || {};
+    selRec.value = f.rec || '';
+    selPais.value = f.pais || '';
+    selTipo.value = f.tipo || '';
+    selEpoca.value = f.epoca || '';
+    selColor.value = f.color || '';
+    selPapel.value = f.papel || '';
+    selGroup.value = f.grupo || '';
+    selLayout.value = f.maqueta || '';
+    inSearch.value = f.q || '';
+  }
+  G.setFilter = function (f) { if (!layer) return; setFilter(f); fill(); };
 
   G.close = function () {
     job++;

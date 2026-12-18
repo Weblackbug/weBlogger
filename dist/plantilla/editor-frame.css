@@ -79,3 +79,50 @@ img { cursor: pointer !important; }
 
 /* kit de diario */
 .np-cover > img, .np-opinion-photo { cursor: pointer !important; }
+
+/* documento: el salto de página se ve como una raya con su rótulo */
+.wd-break {
+  position: relative;
+  height: 22px !important;
+  margin: 6px 0 !important;
+  cursor: pointer;
+}
+.wd-break::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px dashed #e0322bcc;
+}
+.wd-break::after {
+  content: "Salto de página";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1px 10px;
+  border-radius: 3px;
+  background: #e0322b;
+  color: #fff;
+  font: 600 10px/1.5 sans-serif;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+/* publicación: la hoja se ve entera y los marcos se distinguen aunque estén vacíos */
+html[data-wb-kind="publisher"] .pb-sheet { outline: 1px dashed color-mix(in srgb, var(--text-muted) 55%, transparent); outline-offset: 0; }
+html[data-wb-kind="publisher"] .pb-sheet:empty::before {
+  content: "Hoja en blanco: arrastra aquí cuadros de texto, imágenes y formas desde Elementos";
+  position: absolute;
+  inset: 40% 12% auto;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.pb-frame { outline: 1px dotted color-mix(in srgb, var(--text-muted) 45%, transparent); }
+.pb-frame.pb-img, .pb-frame.pb-shape { cursor: move; user-select: none; }
+.pb-frame.pb-img > img { cursor: move !important; }
+.pb-frame.pb-shape[data-shape="line"]::after { content: ""; position: absolute; inset: -7px 0; }
+.pb-frame[data-wb-slot]:empty { display: block; border: 0; min-height: 12mm; }
+.pb-frame[data-wb-slot]:empty::before { content: "Cuadro vacío: escribe o arrastra aquí"; display: block; padding: 6px; }

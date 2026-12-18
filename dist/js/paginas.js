@@ -153,7 +153,7 @@
     'Escribe aquí el texto de la página. Es cuerpo de lectura: corre de una columna a la siguiente sin que tengas que hacer nada, y donde se corta cada hoja al imprimir se ve una línea roja.',
     'Pulsa Intro para empezar un párrafo nuevo. Si necesitas un titular, un ladillo, una foto o una cita, añádelos desde Elementos y quedarán encajados entre las columnas.'
   ];
-  var COLS = { sabana: 6, berlines: 5, tabloide: 5, a3: 5, revista: 3, magazine: 3 };
+  var COLS = { sabana: 6, nordico: 6, renano: 6, berlines: 5, tabloide: 5, a3: 5, revista: 3, magazine: 3 };
 
   function fillerBody(s, n) {
     var e = WB.esc, st = WB.styles.byId[s.style];
@@ -349,18 +349,20 @@
     });
 
     var paper = pub.medium === 'periodico';
+    var blank = WB.edition && WB.edition.isSheet && WB.edition.isSheet();
     var add = h('button', { type: 'button', class: 'pg-add', 'data-action': 'page-new',
-      title: paper ? 'Añadir una página interior con el mismo estilo · botón derecho: otras opciones' : 'Añadir una página con el estilo que elijas' },
-      [WB.ui.svgUse('ic-plus'), h('span', { text: 'Página' })]);
+      title: blank ? (pub.kind === 'publisher' ? 'Añadir una hoja en blanco detrás de esta' : 'Añadir una sección en blanco: empieza en hoja nueva') :
+        paper ? 'Añadir una página interior con el mismo estilo · botón derecho: otras opciones' : 'Añadir una página con el estilo que elijas' },
+      [WB.ui.svgUse('ic-plus'), h('span', { text: blank && pub.kind === 'documento' ? 'Sección' : 'Página' })]);
     add.addEventListener('contextmenu', function (ev) {
       ev.preventDefault();
-      WB.ui.popup(addItems(), add);
+      WB.ui.popup(pub.addItems(), add);
     });
     bar.appendChild(add);
     bar.appendChild(h('span', { class: 'tool-spacer' }));
     if (WB.edition) WB.edition.decorateBar(bar);
     var st = WB.styles.byId[D.s.style];
-    var label = st ? st.name : (D.s.format && WB.FORMATS[D.s.format] ? WB.FORMATS[D.s.format].name : 'sin estilo de prensa');
+    var label = st ? st.name : (D.s.format && WB.FORMATS[D.s.format] ? WB.FORMATS[D.s.format].name : (blank ? 'en blanco' : 'sin estilo de prensa'));
     bar.appendChild(h('button', { type: 'button', class: 'pg-style', title: 'Cambiar el estilo de esta página sin tocar el texto', 'data-action': 'gallery:restyle' }, [WB.ui.svgUse('ic-palette'), h('span', { text: 'Estilo: ' + label })]));
     bar.appendChild(h('button', { type: 'button', class: 'pg-style', title: 'Exportar a PDF, Word, EPUB…', 'data-action': 'export' }, [WB.ui.svgUse('ic-saveas'), h('span', { text: 'Exportar' })]));
   }

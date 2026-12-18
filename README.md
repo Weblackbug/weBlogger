@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.2.4/weBlogger_1.2.4_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.2.4/weBlogger_1.2.4_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.0/weBlogger_1.3.0_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.0/weBlogger_1.3.0_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -92,6 +92,32 @@ El formato `.weblog` es un ZIP sin comprimir con `manifest.json` (formato,
 papel, título y lista de páginas), cada página en `paginas/N.html` con su hoja
 y su script, y las imágenes en `imagenes/`. El instalador asocia los `.weblog`
 a weBlogger: doble clic en el Explorador y se abren.
+
+## Documentos y publicaciones
+
+Además de blog y periódico, hay dos hojas en blanco para imprimir:
+
+- **Documento en blanco**, como en un procesador de textos: un folio (A4, A5,
+  Carta u Oficio, vertical o apaisado) con sus márgenes y texto corrido. Las
+  hojas se cortan solas, `Ctrl+Intro` pone un salto de página y el PDF sale
+  numerado. *Artículo → Configurar página…* cambia papel, orientación,
+  márgenes, numeración y encabezado.
+- **Publicación en blanco**, como en un programa de autoedición: cada página
+  es una hoja donde se colocan marcos libres (cuadros de texto, imágenes,
+  rectángulos, elipses y líneas) que se mueven por el borde, se estiran con
+  sus tiradores (ajuste a 1 mm; `Alt` afina a décimas) y se empujan con las
+  flechas.
+
+Y nueve **tipos ya maquetados** sobre esas dos hojas (*Archivo → Nuevo de un
+tipo*, la tarjeta «De un tipo» de la biblioteca o *Nueva edición*), con textos
+de ejemplo para cambiar por los propios:
+
+| Documentos | Publicaciones |
+|---|---|
+| Carta formal · Currículum · Informe con portada · Acta de reunión | Cartel A3 · Folleto tríptico · Tarjeta de visita (85×55 mm) · Invitación o postal (A6) · Diploma |
+
+Se guardan en `.weblog` y se exportan a PDF del tamaño del papel, Word, EPUB,
+HTML, Markdown y texto.
 
 ## Plantillas de blog
 
@@ -189,6 +215,30 @@ Al terminar, un informe de comprobación previa dice cuántas páginas y hojas
 salen, si todas las fuentes van incrustadas y si queda algo en RGB. Lo hace el
 backend (`src-tauri/src/imprenta.rs`): imprime cada página con Edge o Chrome sin
 ventana y postprocesa el PDF.
+
+## Normas de edición e imprenta
+
+No existe una única «ISO del periódico»: un diario profesional cumple varias normas a la vez. **Artículo › Revisar normas de edición e imprenta…** (o el botón **Normas** de la barra de páginas) abre un panel que no bloquea, con cada aviso, un botón **Ir** que salta al sitio y, cuando tiene arreglo automático, su botón.
+
+| Qué revisa | Norma o regla |
+|---|---|
+| Carga máxima de tinta del PDF: 240 % en papel prensa, 300 % en estucado | ISO 12647-3 / ISO 12647-2 |
+| Resolución de las fotos al tamaño impreso (150 ppp prensa, 225 ppp revista) | ISO 12647-3 / -2 |
+| Texto por debajo de 6 pt, texto fino en negativo o en color | práctica de rotativa (WAN-IFRA) |
+| Formatos de papel: A4, A3; berlinés, renano y nórdico | ISO 216 / DIN 16604 |
+| Pliegos de 4 hojas y hojas que ocupa cada página | imposición |
+| Cuerpo de lectura (8–10,5 pt), letras por línea e interlineado | tipografía de prensa |
+| Cabecera, fecha, folio y **mancheta** (pie de imprenta con depósito legal e ISSN) | ISO 3297 y ley de prensa |
+| Titulares sin punto final, pies de foto, textos de muestra sin sustituir | libro de estilo |
+| Comillas « », raya, puntos suspensivos, espacio antes de %, espacios dobles | ortotipografía del español |
+
+Un periódico nuevo nace ya con **tipografía de prensa** (cuerpo de 9,5 pt e interlineado del 130 %). El bloque **Mancheta** está en Elementos › Diario. El código está en `dist/js/normas.js`.
+
+Lo que **no** hace: el PDF no es un PDF/X certificado (ISO 15930), porque no incrusta un perfil ICC; la imprenta aplica el suyo al recibirlo.
+
+### Filtros y modelos por defecto
+
+Los 504 estilos de prensa se clasifican solos (`dist/js/estilos-indice.js`) por **país** (34, agrupados por continente), **tipo de publicación** (referencia, popular, regional, económico, deportivo, corazón, revista, cultural, satírico, digital, especializado), **época**, **color** y **papel**. La galería filtra por todos ellos. En «Nueva edición» hay **modelos por defecto** nacionales e internacionales para empezar con un clic.
 
 ## Cortes de hoja
 

@@ -36,7 +36,8 @@
     doc: [hasDoc, 'Abre o crea antes un artículo'],
     text: [canText, 'Haz clic dentro de un texto del artículo'],
     sel: [hasSel, 'Selecciona antes un bloque del artículo'],
-    paper: [isPaper, 'Solo en periódicos y revistas'],
+    paper: [isPaper, 'Solo en periódicos, revistas, documentos y publicaciones'],
+    sheet: [function () { return isPaper() && (pub().kind === 'documento' || pub().kind === 'publisher'); }, 'Solo en documentos y publicaciones'],
     blog: [function () { return hasDoc() && pub().medium !== 'periodico'; }, 'Solo en blogs'],
     saved: [function () { return hasDoc() && !!D.s.path; }, 'Guarda antes el artículo'],
     desk: [function () { return !!WB.isDesktop; }, 'Solo en la aplicación de escritorio']
@@ -53,13 +54,13 @@
     insert: 'doc', block: 'doc',
     fmt: 'text', link: 'text', symbols: 'text', fx: 'text', art: 'doc',
     gallery: function (arg) { return arg === 'page' || arg === 'restyle' ? 'doc' : true; },
-    medium: 'doc', paper: 'paper', palette: 'doc', lang: 'doc', 'page-theme': 'doc', device: 'doc',
+    medium: 'doc', paper: 'paper', 'page-setup': 'sheet', 'page-break': 'paper', palette: 'doc', lang: 'doc', 'page-theme': 'doc', device: 'doc',
     'page-prev': function () { return hasDoc() && pub().cur > 0 || [false, 'Ya estás en la primera página']; },
     'page-next': function () { return hasDoc() && pub().cur < pub().pages.length - 1 || [false, 'Ya estás en la última página']; },
     'page-del': function () { return hasDoc() && pub().pages.length > 1 || [false, 'Una publicación necesita al menos una página']; },
     'page-go': 'doc', 'page-new': 'doc', 'page-dup': 'doc', 'page-state': 'doc', 'page-rename': 'doc',
     'dock-tab': function (arg) { return arg === 'page' || arg === 'outline' ? 'doc' : true; },
-    backgrounds: 'blog', toc: 'doc', capture: 'desk',
+    backgrounds: 'blog', toc: 'doc', capture: 'desk', norms: 'doc',
     'preview-device': true, 'preview-close': true
   };
 
