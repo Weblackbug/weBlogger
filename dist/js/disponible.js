@@ -47,7 +47,7 @@
   /* nombre de la orden (antes de los dos puntos) -> necesidad o funcion */
 
   var RULES = {
-    save: 'doc', 'save-as': 'doc', press: 'doc', 'export': 'doc', preview: 'doc', browser: 'doc', 'reveal-doc': 'saved',
+    save: 'doc', 'save-as': 'doc', press: 'doc', print: 'doc', 'export': 'doc', preview: 'doc', browser: 'doc', 'reveal-doc': 'saved',
     undo: function () { return hist(-1) || [false, 'Nada que deshacer']; },
     redo: function () { return hist(1) || [false, 'Nada que rehacer']; },
     dup: 'sel', del: 'sel', move: 'sel', 'sel-parent': 'sel',

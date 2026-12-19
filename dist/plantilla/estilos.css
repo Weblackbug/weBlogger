@@ -2070,6 +2070,9 @@ body {
 .pb-doc .pb-frame h3 { font-size: 16pt; line-height: 1.2; margin: 0 0 4pt; padding: 0; border: 0; }
 .pb-doc .pb-frame > p { font-size: 11pt; margin-bottom: 6pt; color: var(--text-primary); }
 .pb-frame.pb-img { overflow: hidden; }
+/* el hueco invisible que aparta el texto de una imagen (js/maqueta.js) */
+.pb-wrap { display: block; margin: 0 !important; padding: 0 !important; border: 0 !important; pointer-events: none; user-select: none; }
+.pb-frame > .pb-wrap + :not(.pb-wrap), .pb-frame > .pb-wrap + .pb-wrap + * { margin-top: 0 !important; }
 .pb-frame.pb-img > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pb-frame.pb-shape { background: var(--accent); }
 .pb-frame.pb-shape[data-shape="ellipse"] { border-radius: 50%; }

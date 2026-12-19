@@ -641,7 +641,8 @@
         { sep: true },
         { icon: 'ic-save', label: 'Guardar', accel: 'Ctrl+S', action: 'save' },
         { icon: 'ic-saveas', label: 'Guardar como…', accel: 'Ctrl+Mayús+S', action: 'save-as' },
-        { icon: 'ic-new', label: 'PDF para imprenta…', accel: 'Ctrl+P', action: 'press' },
+        { icon: 'ic-print', label: 'Imprimir…', accel: 'Ctrl+P', action: 'print' },
+        { icon: 'ic-new', label: 'PDF para imprenta…', accel: 'Ctrl+Mayús+P', action: 'press' },
         { icon: 'ic-saveas', label: 'Exportar', need: 'doc', sub: function () { return WB.exp.FORMATS.map(function (f) { return { icon: f.icon, label: f.label, action: 'export:' + f.id }; }); } },
         { sep: true },
         { icon: 'ic-eye', label: 'Vista previa', accel: 'F5', action: 'preview' },
@@ -679,6 +680,9 @@
         { sep: true },
         { icon: 'ic-sparkle', label: 'Efecto de texto', need: 'text', sub: function () { return WB.TEXT_FX.map(function (f) { return { label: f.name, action: 'fx:' + f.id }; }); } },
         { icon: 'ic-sparkle', label: 'Texto artístico (curvado, 3D)', action: 'art' },
+        { sep: true },
+        { icon: 'ic-image', label: 'Ajuste del texto (imagen o marco)', sub: function () { return WB.wrapMenu()[0].sub(); } },
+        { icon: 'ic-redo', label: 'Girar (imagen o marco)', sub: function () { return WB.wrapMenu()[1].sub(); } },
         { sep: true },
         { icon: 'ic-clear', label: 'Quitar el formato', action: 'fmt:removeFormat' }
       ]
@@ -770,7 +774,7 @@
       else if (k === 'z' && !inField) act = ev.shiftKey ? 'redo' : 'undo';
       else if (k === 'y' && !inField) act = 'redo';
       else if (k === 'n') act = ev.shiftKey ? 'edition' : 'new';
-      else if (k === 'p') act = 'press';
+      else if (k === 'p') act = ev.shiftKey ? 'press' : 'print';
       else if (k === 'pagedown') act = 'page-next';
       else if (k === 'pageup') act = 'page-prev';
       else if (k === 'o') act = 'library';

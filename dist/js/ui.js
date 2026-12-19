@@ -72,21 +72,24 @@
     var pop = document.createElement('div');
     pop.className = 'menu-pop' + (depth > 0 ? ' is-sub' : '');
     pop.setAttribute('role', 'menu');
-    pop.style.maxHeight = '78vh';
-    pop.style.overflowY = 'auto';
+    // las opciones van en columnas: si no caben de alto, siguen en otra
+    // columna a la derecha (como en n.k-7), nunca con barra de desplazamiento
+    var col = document.createElement('div');
+    col.className = 'menu-col';
+    pop.appendChild(col);
 
     items.forEach(function (it) {
       if (it.sep) {
         var sep = document.createElement('div');
         sep.className = 'menu-sep';
-        pop.appendChild(sep);
+        col.appendChild(sep);
         return;
       }
       if (it.group) {
         var g = document.createElement('div');
         g.className = 'menu-group';
         g.textContent = it.group;
-        pop.appendChild(g);
+        col.appendChild(g);
         return;
       }
 
@@ -136,18 +139,54 @@
           WB.run(it.action, btn);
         });
       }
-      pop.appendChild(btn);
+      col.appendChild(btn);
     });
     return pop;
+  }
+
+  /** Reparte las opciones en columnas de como mucho `limit` px de alto. */
+  function columnize(pop, limit) {
+    var col = pop.firstChild;
+    if (!col || pop.offsetHeight <= limit) return;
+    var cs = getComputedStyle(pop);
+    var maxH = limit - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - 2;
+    var nodes = Array.prototype.slice.call(col.children);
+    var groups = [[]], top = null;
+    nodes.forEach(function (n) {
+      var cur = groups[groups.length - 1];
+      var bottom = n.offsetTop + n.offsetHeight;
+      if (top === null) top = n.offsetTop;
+      if (cur.length && bottom - top > maxH) {
+        // un titulo de grupo o una raya no se quedan solos al pie de la columna
+        var carry = [];
+        while (cur.length && /menu-(group|sep)/.test(cur[cur.length - 1].className)) carry.unshift(cur.pop());
+        cur = carry;
+        groups.push(cur);
+        top = (cur[0] || n).offsetTop;
+      }
+      cur.push(n);
+    });
+    groups.forEach(function (g, i) {
+      // ni empieza una columna con una raya
+      while (g.length && g[0].className === 'menu-sep') g.shift().remove();
+      if (!i) return;
+      var c = document.createElement('div');
+      c.className = 'menu-col';
+      g.forEach(function (n) { c.appendChild(n); });
+      pop.appendChild(c);
+    });
   }
 
   function place(pop, anchor, depth, parentPop) {
     var r = anchor.getBoundingClientRect();
     menuLayer.appendChild(pop);
-    var pr = pop.getBoundingClientRect();
     var x, y;
     if (depth === 0) { x = r.left; y = r.bottom + 2; }
-    else { x = parentPop.getBoundingClientRect().right - 4; y = r.top - 5; }
+    // el submenu sale al lado de la columna de su opcion
+    else { x = r.right + 1; y = r.top - 5; }
+    // el desplegable de la barra empieza bajo ella; un submenu puede subir
+    columnize(pop, depth === 0 ? window.innerHeight - y - 6 : window.innerHeight - 12);
+    var pr = pop.getBoundingClientRect();
 
     var maxX = window.innerWidth - pr.width - 6;
     var maxY = window.innerHeight - pr.height - 6;

@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.4/weBlogger_1.3.4_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.4/weBlogger_1.3.4_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.5/weBlogger_1.3.5_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.5/weBlogger_1.3.5_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -139,6 +139,16 @@ de ejemplo para cambiar por los propios:
 Se guardan en `.weblog` y se exportan a PDF del tamaño del papel, Word, EPUB,
 HTML, Markdown y texto.
 
+### Girar imágenes y rodearlas de texto
+
+Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, como en las páginas de un periódico:
+
+- **Girar**: en una publicación, con el tirador verde que sale encima del marco (con `Mayús`, de 15 en 15 grados; se pega a recto y a los cuartos de vuelta). Con el marco girado, los tiradores lo estiran en su propio eje sin mover el lado de enfrente. En el panel *Propiedades* hay además un deslizador, ↺ 90°, ↻ 90°, «Recto» y voltear en horizontal o en vertical. También se gira desde *Formato → Girar*.
+- **Ajuste del texto** (*Propiedades* o *Formato → Ajuste del texto*):
+  - En una publicación, el texto de los cuadros que pisa el marco lo esquiva por el lado más ancho. *Cuadrado* sigue el rectángulo que lo encierra; *Estrecho* sigue su forma, girada o redonda; *Arriba y abajo* no deja texto a sus lados. *Detrás del texto* y *Delante del texto* no apartan nada. La *distancia al texto* se ajusta en milímetros. Las imágenes nuevas llegan con *Cuadrado*.
+  - En un documento o un periódico, la imagen flota a la izquierda o a la derecha de su columna (*Cuadrado* o *Estrecho*) o queda centrada con el texto arriba y abajo, con su ancho en %.
+- Lo que se ve en pantalla es lo que sale en el PDF, en la impresora y en el HTML exportado.
+
 ## Plantillas de blog
 
 La tarjeta **Blog** de la biblioteca (o *Archivo → Nuevo blog con plantilla…*)
@@ -214,9 +224,13 @@ páginas, exportar, el PDF de imprenta) enseña una barra arriba y, si pasa de
 medio segundo, una tarjeta con lo que está haciendo, el porcentaje de archivos
 escritos o leídos y los segundos. No sale mientras hay un diálogo esperando.
 
+## Imprimir
+
+*Archivo → Imprimir…* (`Ctrl+P`, o el botón de la impresora en la barra) abre el diálogo de impresión del sistema, donde se elige la impresora, las copias y las páginas. Los documentos, publicaciones y periódicos salen a su tamaño de papel; un blog, en A4.
+
 ## PDF para imprenta
 
-*Archivo → PDF para imprenta…* (`Ctrl+P`, también el primero de *Exportar*)
+*Archivo → PDF para imprenta…* (`Ctrl+Mayús+P`, también el primero de *Exportar*)
 prepara un PDF para rotativa o imprenta digital:
 
 - **Formato final y sangrado** de 3, 4 o 5 mm. Cada hoja mide el formato más el
@@ -376,6 +390,7 @@ weBlogger/
 │     ├─ editor.js              selección, escritura, arrastrar, deshacer
 │     ├─ formato.js             cinta de texto, texto artístico, imágenes
 │     ├─ arte.js                galería de 508 estilos de texto artístico y su buscador
+│     ├─ maqueta.js             el texto rodea las imágenes (ajuste del texto) y su giro
 │     ├─ paneles.js             elementos, propiedades, página, esquema
 │     └─ app.js                 biblioteca, archivo, vista previa, menús
 └─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventana

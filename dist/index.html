@@ -20,6 +20,7 @@
 <svg class="nk7-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <symbol id="ic-new" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></g></symbol>
   <symbol id="ic-open" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M3 6h6l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/><path d="M2 11h20"/></g></symbol>
+  <symbol id="ic-print" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="1"/><path d="M7 14h10v7H7z"/><path d="M10 17h4"/><circle cx="17.5" cy="11" r=".6"/></g></symbol>
   <symbol id="ic-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M4 3h12l4 4v14H4z"/><path d="M8 3v6h8V5"/><rect x="8" y="13" width="8" height="5"/></g></symbol>
   <symbol id="ic-saveas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M4 3h11l3 3v8"/><path d="M4 3v18h8"/><path d="M8 3v5h7"/><path d="M15 21l6-6-2-2-6 6v2z"/></g></symbol>
   <symbol id="ic-undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M3 9h11a5 5 0 0 1 0 10H8"/><path d="M3 9l4-4M3 9l4 4"/></g></symbol>
@@ -157,6 +158,7 @@
       <button class="icon-btn" type="button" data-action="new" title="Nuevo artículo (Ctrl+N)"><svg viewBox="0 0 24 24"><use href="#ic-new"></use></svg></button>
       <button class="icon-btn" type="button" data-action="library" title="Biblioteca de artículos (Ctrl+O)"><svg viewBox="0 0 24 24"><use href="#ic-book"></use></svg></button>
       <button class="icon-btn" type="button" data-action="save" title="Guardar (Ctrl+S)"><svg viewBox="0 0 24 24"><use href="#ic-save"></use></svg></button>
+      <button class="icon-btn only-editor" type="button" data-action="print" title="Imprimir (Ctrl+P)"><svg viewBox="0 0 24 24"><use href="#ic-print"></use></svg></button>
     </div>
     <span class="tool-sep"></span>
     <div class="tool-group only-editor">
@@ -417,6 +419,7 @@
 <script src="./js/normas.js"></script>
 <script src="./js/enlaces.js"></script>
 <script src="./js/documentos.js"></script>
+<script src="./js/maqueta.js"></script>
 <script src="./js/tipos.js"></script>
 <script src="./js/zoom.js"></script>
 <script src="./js/actualizar.js"></script>

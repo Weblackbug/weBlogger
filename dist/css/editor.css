@@ -1418,6 +1418,10 @@ html.is-busy, html.is-busy * { cursor: progress !important; }
 .ov-h[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
 .ov-h[data-h="w"] { left: 0; top: 50%; cursor: ew-resize; }
 .ov-frame.is-line .ov-h:not([data-h="e"]):not([data-h="w"]) { display: none; }
+/* tirador de girar: un circulo encima del centro, unido con un palito */
+.ov-rot { left: 50%; top: -30px; width: 13px; height: 13px; margin-left: -7px; border: 1px solid #16a34a; border-radius: 50%; background: #22c55e; box-shadow: 0 1px 3px #0006; cursor: grab; }
+.ov-rot::after { content: ""; position: absolute; left: 5px; top: 12px; width: 1px; height: 17px; background: #2563eb; }
+.ov-frame.is-line .ov-rot { top: -26px; }
 body.is-framing, body.is-framing * { user-select: none !important; }
 
 /* «Nueva edición»: las dos fichas de hoja en blanco, encima de blog y periódico */

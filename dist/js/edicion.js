@@ -693,6 +693,44 @@
       return WB.invoke('export_pdf', { html: html, pdf: path });
     });
   };
+  /* Imprimir en la impresora, como Ctrl+P en Office: la edicion entera en
+     un marco oculto, a su tamaño de papel, y el dialogo de impresion del
+     sistema (donde se elige la impresora, las copias y las paginas). */
+  var printFrame = null;
+  WB.actions.print = function () {
+    if (!E.idoc) return;
+    WB.ui.closeMenus();
+    var p = pub.medium === 'periodico' ? paper() : null;
+    var job = p ? X.combined({ size: p.mm[0] + 'mm ' + p.mm[1] + 'mm', margin: p.m + 'mm' }, undefined, Ed.printCss ? Ed.printCss() : '') : X.combined('A4');
+    WB.ui.status('preparando la impresión…');
+    return job.then(function (html) {
+      return new Promise(function (done) {
+        if (printFrame && printFrame.parentNode) printFrame.parentNode.removeChild(printFrame);
+        var f = printFrame = document.createElement('iframe');
+        f.setAttribute('aria-hidden', 'true');
+        f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+        f.onload = function () {
+          f.onload = null;
+          var w = f.contentWindow, fd = f.contentDocument;
+          var imgs = Array.prototype.map.call(fd.images, function (im) {
+            return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; });
+          }).filter(Boolean);
+          var fonts = fd.fonts && fd.fonts.ready ? fd.fonts.ready : Promise.resolve();
+          // las letras de la red no pueden dejar la impresion esperando siempre
+          var wait = Promise.race([Promise.all(imgs.concat([fonts])), new Promise(function (ok) { setTimeout(ok, 4000); })]);
+          wait.then(function () {
+            WB.ui.status('');
+            w.focus();
+            w.print();
+            done();
+          });
+        };
+        f.srcdoc = html;
+        document.body.appendChild(f);
+      });
+    }).catch(WB.ui.fail);
+  };
+
   X.MAKE.weblog = function (path) {
     return weblogBytes().then(function (bytes) { return WB.invoke('write_b64', { path: path, data: X.b64(bytes) }); });
   };

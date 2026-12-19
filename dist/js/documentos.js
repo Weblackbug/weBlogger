@@ -49,7 +49,7 @@
     cat: 'Publicación', only: 'publisher', items: [
       { id: 'pb-text', name: 'Cuadro de texto', icon: 'ic-para', frame: true, html: function () { return '<div class="pb-frame pb-text" data-wb-slot style="width:80mm"><p>Escribe aquí el texto del cuadro.</p></div>'; } },
       { id: 'pb-title', name: 'Cuadro de título', icon: 'ic-headline', frame: true, html: function () { return '<div class="pb-frame pb-text" data-wb-slot style="width:130mm"><h2>Título</h2></div>'; } },
-      { id: 'pb-img', name: 'Marco de imagen', icon: 'ic-image', frame: true, html: function () { return '<div class="pb-frame pb-img" style="width:80mm;height:55mm"><img src="' + IMG + '" alt="" /></div>'; } },
+      { id: 'pb-img', name: 'Marco de imagen', icon: 'ic-image', frame: true, html: function () { return '<div class="pb-frame pb-img" data-wrap="square" style="width:80mm;height:55mm"><img src="' + IMG + '" alt="" /></div>'; } },
       { id: 'pb-rect', name: 'Rectángulo', icon: 'ic-box', frame: true, html: function () { return '<div class="pb-frame pb-shape" data-shape="rect" style="width:60mm;height:35mm"></div>'; } },
       { id: 'pb-ellipse', name: 'Elipse', icon: 'ic-moon', frame: true, html: function () { return '<div class="pb-frame pb-shape" data-shape="ellipse" style="width:45mm;height:45mm"></div>'; } },
       { id: 'pb-line', name: 'Línea', icon: 'ic-divider', frame: true, html: function () { return '<div class="pb-frame pb-shape" data-shape="line" style="width:90mm"></div>'; } }
@@ -91,7 +91,7 @@
   function docBody(title) {
     return '<main class="article-wrapper no-toc wd-doc"><article class="article-content">' +
       '<section class="article-section wd-body" id="texto-' + WB.uid() + '">' +
-      (title ? '<h1>' + WB.esc(title) + '</h1>' : '') + '<p></p>' +
+      '<p></p>' +   // en blanco de verdad: el titulo solo da nombre al archivo
       '</section></article></main>';
   }
 
@@ -107,7 +107,6 @@
   function pubBody(title, hmm) {
     return '<main class="article-wrapper no-toc pb-doc"><article class="article-content">' +
       '<section class="article-section pb-sheet" id="hoja-' + WB.uid() + '" style="height:' + hmm + 'mm">' +
-      (title ? '<div class="pb-frame pb-text" data-wb-slot style="left:0mm;top:0mm;width:100%"><h2>' + WB.esc(title) + '</h2></div>' : '') +
       '</section></article></main>';
   }
 
@@ -414,6 +413,14 @@
     var fr = s.closest('.pb-frame');
     return fr && E.idoc.body.contains(fr) ? fr : null;
   }
+  /** Giro del marco en grados (propiedad CSS rotate, alrededor del centro). */
+  function rotOf(fr) { return parseFloat(fr.style.rotate) || 0; }
+  F.rotOf = rotOf;
+  F.setRot = function (fr, deg) {
+    deg = Math.round(((deg % 360) + 540) % 360 - 180);
+    if (deg === -180) deg = 180;
+    fr.style.rotate = deg ? deg + 'deg' : '';
+  };
   function sheetOf(el) { return (el && el.closest && el.closest('.pb-sheet')) || (E.idoc ? E.idoc.querySelector('.pb-sheet') : null); }
 
   /* ---- el recuadro con sus tiradores, encima de la pagina ---- */
@@ -421,6 +428,8 @@
   var box = h('div', { class: 'ov-frame', hidden: true });
   ['t', 'r', 'b', 'l'].forEach(function (e) { box.appendChild(h('i', { class: 'ov-edge', 'data-edge': e, title: 'Arrastra para mover el marco' })); });
   ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach(function (k) { box.appendChild(h('i', { class: 'ov-h', 'data-h': k })); });
+  // el tirador verde de girar, como en Publisher
+  box.appendChild(h('i', { class: 'ov-rot', 'data-h': 'rot', title: 'Arrastra para girar (con Mayúsculas, de 15 en 15 grados)' }));
   overlay.appendChild(box);
 
   function placeBox() {
@@ -432,10 +441,21 @@
     if (y + r.height < 0 || y > stage.clientHeight) { box.hidden = true; return; }
     box.hidden = false;
     box.classList.toggle('is-line', fr.getAttribute('data-shape') === 'line');
-    box.style.left = Math.round(r.left + f.left - s.left) + 'px';
-    box.style.top = Math.round(y) + 'px';
-    box.style.width = Math.round(r.width) + 'px';
-    box.style.height = Math.round(r.height) + 'px';
+    // girado, el recuadro gira con el marco: se coloca por su centro (el
+    // centro no se mueve al girar) con el tamaño sin girar
+    var z = zoomOf(fr), w = fr.offsetWidth * z, hh = fr.offsetHeight * z, rot = rotOf(fr);
+    var cx = r.left + r.width / 2 + f.left - s.left, cy = y + r.height / 2;
+    box.style.left = Math.round(cx - w / 2) + 'px';
+    box.style.top = Math.round(cy - hh / 2) + 'px';
+    box.style.width = Math.round(w) + 'px';
+    box.style.height = Math.round(hh) + 'px';
+    box.style.transform = rot ? 'rotate(' + rot + 'deg)' : '';
+    // la barra del bloque sube para no tapar el tirador de girar
+    var bar = document.getElementById('ovBar');
+    if (bar && !bar.hidden) {
+      var hy = cy - (hh / 2 + 32) * Math.cos(rot * Math.PI / 180), ty = Math.min(y, hy - 8) - bar.offsetHeight - 3;
+      if (ty >= 2) bar.style.top = Math.round(ty) + 'px';
+    }
   }
 
   var baseRefresh = E.refresh;
@@ -454,6 +474,14 @@
     if (now) { ev.preventDefault(); ev.stopPropagation(); capture(); }
     function capture() { try { target.setPointerCapture(ev.pointerId); } catch (e) {} }
 
+    var rot = rotOf(fr), ra = rot * Math.PI / 180, cos = Math.cos(ra), sin = Math.sin(ra);
+    // el punto que no se mueve al estirar un marco girado: el lado o la
+    // esquina de enfrente del tirador
+    function anchor(g) {
+      var ax = mode.indexOf('e') > -1 ? -g.w / 2 : mode.indexOf('w') > -1 ? g.w / 2 : 0;
+      var ay = mode.indexOf('s') > -1 ? -g.h / 2 : mode.indexOf('n') > -1 ? g.h / 2 : 0;
+      return { x: g.l + g.w / 2 + cos * ax - sin * ay, y: g.t + g.h / 2 + sin * ax + cos * ay };
+    }
     function mv(e) {
       var px = e.clientX - sx, py = e.clientY - sy;
       if (!moved) {
@@ -463,7 +491,22 @@
         document.body.classList.add('is-framing');
         if (E.sel !== fr && !fr.contains(E.sel)) E.select(fr);
       }
-      var zm = zoomOf(fr), dx = px / MM / zm, dy = py / MM / zm, fine = e.altKey, st = fr.style;
+      var zm = zoomOf(fr), fine = e.altKey, st = fr.style;
+      if (mode === 'rot') {
+        // el angulo del puntero visto desde el centro del marco
+        var fb = fr.getBoundingClientRect(), pf = pageFrame.getBoundingClientRect();
+        var deg = Math.atan2(e.clientY - (pf.top + fb.top + fb.height / 2), e.clientX - (pf.left + fb.left + fb.width / 2)) * 180 / Math.PI + 90;
+        deg = e.shiftKey ? Math.round(deg / 15) * 15 : Math.round(deg);
+        // se pega a recto y a los cuartos de vuelta
+        [0, 90, 180, 270, 360, -90, -180].forEach(function (q) { if (Math.abs(deg - q) < 3) deg = q; });
+        F.setRot(fr, deg);
+        WB.ui.status('giro: ' + (rotOf(fr) || 0) + '°');
+        E.refresh();
+        return;
+      }
+      // girado, se estira en los ejes del propio marco
+      var lx = mode === 'move' ? px : px * cos + py * sin, ly = mode === 'move' ? py : -px * sin + py * cos;
+      var dx = lx / MM / zm, dy = ly / MM / zm;
       if (mode === 'move') {
         st.left = r1(o.l + dx, fine) + 'mm';
         st.top = r1(o.t + dy, fine) + 'mm';
@@ -481,6 +524,11 @@
           st.top = t + 'mm';
           setH(fr, r1(bottom - t, true));
         }
+        if (rot) {
+          var a0 = anchor(o), g1 = geom(fr), a1 = anchor(g1);
+          st.left = r1(g1.l + a0.x - a1.x, true) + 'mm';
+          st.top = r1(g1.t + a0.y - a1.y, true) + 'mm';
+        }
       }
       E.refresh();
     }
@@ -495,7 +543,7 @@
       var d = fr.ownerDocument, eat = function (e) { e.stopPropagation(); e.preventDefault(); };
       d.addEventListener('click', eat, true);
       setTimeout(function () { d.removeEventListener('click', eat, true); }, 0);
-      E.commit(mode === 'move' ? 'marco movido' : 'marco redimensionado');
+      E.commit(mode === 'move' ? 'marco movido' : mode === 'rot' ? 'marco girado ' + (rotOf(fr) || 0) + '°' : 'marco redimensionado');
       E.select(fr, { force: true });
     }
     target.addEventListener('pointermove', mv);
@@ -666,6 +714,41 @@
       var img = fr.querySelector('img');
       k.push(U.fSelect('La imagen', [['cover', 'Llena el marco (se recorta)'], ['contain', 'Entera (deja márgenes)'], ['fill', 'Estirada']], (img && img.style.objectFit) || 'cover', function (v) { if (img) img.style.objectFit = v; chg(); }));
     }
+    // giro y volteo, como en Publisher
+    k.push(U.fRange('Giro', { min: -180, max: 180, value: rotOf(fr), unit: '°', on: function (v) { F.setRot(fr, v); chg(); } }));
+    var turn = function (d) { F.setRot(fr, rotOf(fr) + d); E.commit('marco girado ' + (rotOf(fr) || 0) + '°'); E.select(fr, { force: true }); };
+    k.push(U.fBtns([
+      ['↺ 90°', function () { turn(-90); }, '', 'Girar 90 grados a la izquierda'],
+      ['↻ 90°', function () { turn(90); }, '', 'Girar 90 grados a la derecha'],
+      ['Recto', function () { F.setRot(fr, 0); E.commit('marco recto'); E.select(fr, { force: true }); }, '', 'Quitar el giro']
+    ]));
+    if (!fr.matches('.pb-text')) {
+      var flipEl = fr.querySelector(':scope > img') || fr;
+      var flip = function (axis) {
+        var sc = String(flipEl.style.scale || '1 1').split(/\s+/).map(Number);
+        if (sc.length < 2) sc[1] = sc[0];
+        sc[axis] = -(sc[axis] || 1);
+        flipEl.style.scale = sc[0] === 1 && sc[1] === 1 ? '' : sc[0] + ' ' + sc[1];
+        E.commit(axis ? 'volteado en vertical' : 'volteado en horizontal');
+      };
+      k.push(U.fBtns([
+        ['⇋ Voltear', function () { flip(0); }, '', 'Voltear en horizontal (espejo)'],
+        ['⇵ Voltear', function () { flip(1); }, '', 'Voltear en vertical']
+      ]));
+    }
+    // como rodea el texto de los cuadros a este marco (js/maqueta.js)
+    var wrapNow = fr.getAttribute('data-wrap') || '';
+    k.push(U.fSelect('Ajuste del texto', WB.WRAP_MODES, wrapNow, function (v) {
+      if (v) fr.setAttribute('data-wrap', v); else fr.removeAttribute('data-wrap');
+      // detras del texto: al fondo de la hoja; delante: encima de todo
+      if (v === 'behind') fr.parentElement.insertBefore(fr, fr.parentElement.firstChild);
+      else if (!v) fr.parentElement.appendChild(fr);
+      E.commit('ajuste del texto: ' + (WB.WRAP_MODES.filter(function (m) { return m[0] === v; })[0] || ['', ''])[1].toLowerCase());
+      E.select(fr, { force: true });
+    }));
+    if (/^(square|tight|topbottom)$/.test(wrapNow)) {
+      k.push(U.fRange('Distancia al texto', { min: 0, max: 15, step: 0.5, value: parseFloat(fr.getAttribute('data-wrap-gap') || '3'), unit: ' mm', on: function (v) { fr.setAttribute('data-wrap-gap', v); chg(); } }));
+    }
     k.push(U.fBtns([
       ['Traer al frente', function () { fr.parentElement.appendChild(fr); E.commit('marco al frente'); E.select(fr, { force: true }); }],
       ['Enviar al fondo', function () { fr.parentElement.insertBefore(fr, fr.parentElement.firstChild); E.commit('marco al fondo'); E.select(fr, { force: true }); }]
@@ -674,7 +757,7 @@
       ['Centrar a lo ancho', function () { fr.style.left = r1((sheet.clientWidth - fr.offsetWidth) / 2 / MM, true) + 'mm'; chg(); E.commit('marco centrado'); }],
       ['Todo el ancho', function () { fr.style.left = '0mm'; fr.style.width = '100%'; chg(); E.commit('marco a todo el ancho'); }]
     ]));
-    k.push(U.note('Arrastra los bordes del recuadro para moverlo y los tiradores para estirarlo; las flechas lo mueven 1 mm (5 mm con Mayúsculas) y Alt afina a décimas. «Subir» y «Bajar» cambian qué marco queda encima.'));
+    k.push(U.note('Arrastra los bordes del recuadro para moverlo, los tiradores para estirarlo y el tirador redondo de arriba para girarlo; las flechas lo mueven 1 mm (5 mm con Mayúsculas) y Alt afina a décimas. Con «Ajuste del texto», el texto de los cuadros rodea este marco como en un periódico.'));
     return U.group('Marco en la hoja', k, true);
   }
 
