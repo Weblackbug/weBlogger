@@ -664,7 +664,9 @@
         { icon: 'ic-up', label: 'Subir el bloque', accel: 'Alt+↑', action: 'move:-1' },
         { icon: 'ic-down', label: 'Bajar el bloque', accel: 'Alt+↓', action: 'move:1' },
         { sep: true },
-        { icon: 'ic-parent', label: 'Seleccionar lo que lo contiene', accel: 'Esc', action: 'sel-parent' }
+        { icon: 'ic-parent', label: 'Seleccionar lo que lo contiene', accel: 'Esc', action: 'sel-parent' },
+        { sep: true },
+        { icon: 'ic-cards', label: 'Organizar marcos: agrupar, alinear…', need: 'pub', sub: function () { return WB.arrangeMenu(); } }
       ]
     },
     { label: 'Insertar', items: insertItems },
@@ -680,6 +682,15 @@
         { sep: true },
         { icon: 'ic-sparkle', label: 'Efecto de texto', need: 'text', sub: function () { return WB.TEXT_FX.map(function (f) { return { label: f.name, action: 'fx:' + f.id }; }); } },
         { icon: 'ic-sparkle', label: 'Texto artístico (curvado, 3D)', action: 'art' },
+        { sep: true },
+        { icon: 'ic-para', label: 'Estilos de párrafo…', action: 'para-styles', need: 'doc' },
+        { icon: 'ic-plus', label: 'Nuevo estilo a partir del párrafo…', action: 'para-style-new', need: 'doc' },
+        { icon: 'ic-dropcap', label: 'Letra capital…', action: 'drop-cap', need: 'doc' },
+        { icon: 'ic-link', label: 'Cuadros de texto enlazados', need: 'pub', sub: function () { return [
+          { label: 'Enlazar con otro cuadro…', action: 'story-link' },
+          { label: 'Seguir en una página nueva', action: 'story-newpage' },
+          { label: 'Romper el enlace', action: 'story-unlink' }
+        ]; } },
         { sep: true },
         { icon: 'ic-image', label: 'Ajuste del texto (imagen o marco)', sub: function () { return WB.wrapMenu()[0].sub(); } },
         { icon: 'ic-redo', label: 'Girar (imagen o marco)', sub: function () { return WB.wrapMenu()[1].sub(); } },
@@ -734,6 +745,13 @@
         { icon: 'ic-search', label: 'Tamaño real (100 %)', accel: 'Ctrl+0', action: 'zoom:100', check: 'zoom:100', need: 'doc' },
         { icon: 'ic-monitor', label: 'Ajustar al ancho', action: 'zoom:width', need: 'doc' },
         { icon: 'ic-new', label: 'Página entera', action: 'zoom:page', need: 'doc' },
+        { sep: true },
+        { group: 'Reglas y guías' },
+        { label: 'Reglas', action: 'rulers', check: 'rulers' },
+        { label: 'Guías', action: 'guides', check: 'guides', need: 'pub' },
+        { label: 'Imán: pegar a guías y marcos', action: 'snap', check: 'snap' },
+        { icon: 'ic-cards', label: 'Guías de columnas y filas…', action: 'guides-grid', need: 'pub' },
+        { icon: 'ic-trash', label: 'Quitar todas las guías', action: 'guides-clear', need: 'pub' },
         { sep: true },
         { group: 'Panel' },
         { icon: 'ic-dock-left', label: 'A la izquierda', action: 'dock-set:left', check: 'dock:left' },

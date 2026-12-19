@@ -453,10 +453,13 @@
     tail.selectNodeContents(host);
     tail.setStart(r.endContainer, r.endOffset);
     var frag = tail.extractContents();
-    var n = d.createElement(host.tagName === 'LI' ? 'li' : 'p');
+    // con estilo de parrafo, el nuevo lleva el «estilo siguiente» (js/estilos-parrafo.js)
+    var next = WB.paraStyles && WB.paraStyles.next(host);
+    var n = d.createElement(next ? next.tag : host.tagName === 'LI' ? 'li' : 'p');
+    if (next) n.className = next.cls;
     // como en Word: el parrafo nuevo sigue con el formato del anterior
     // (centrado, sangria, letra...); de un titulo solo pasa la alineacion
-    if (n.tagName === host.tagName) { if (host.getAttribute('style')) n.setAttribute('style', host.getAttribute('style')); }
+    else if (n.tagName === host.tagName) { if (host.getAttribute('style')) n.setAttribute('style', host.getAttribute('style')); }
     else if (host.style.textAlign) n.style.textAlign = host.style.textAlign;
     n.appendChild(frag);
     if (!n.textContent && !n.querySelector('img,br')) n.innerHTML = '';

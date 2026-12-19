@@ -401,18 +401,29 @@
     };
   }
   /** Imagenes y formas tienen alto fijo; un cuadro de texto crece con lo escrito. */
-  function fixedH(fr) { return fr.matches('.pb-img, .pb-shape'); }
+  // los cuadros enlazados (js/cadenas.js) y los grupos tambien: su alto lo pone quien maqueta
+  function fixedH(fr) { return fr.matches('.pb-img, .pb-shape, .pb-group, [data-story]'); }
+  F.geom = function (fr) { return geom(fr); };
+  F.fixedH = fixedH;
   function setH(fr, mm) {
     if (fr.getAttribute('data-shape') === 'line') return;
     if (fixedH(fr)) fr.style.height = mm + 'mm';
     else { fr.style.height = ''; fr.style.minHeight = mm + 'mm'; }
   }
+  /** El marco de mas fuera: lo que hay dentro de un grupo se mueve con el grupo. */
+  function outer(fr) {
+    var up = fr && fr.parentElement && fr.parentElement.closest('.pb-frame');
+    while (up) { fr = up; up = fr.parentElement && fr.parentElement.closest('.pb-frame'); }
+    return fr;
+  }
+  F.outer = outer;
   function curFrame() {
     var s = E.sel;
     if (!s || !E.idoc || !s.closest || !Ed.isPub()) return null;
-    var fr = s.closest('.pb-frame');
+    var fr = outer(s.closest('.pb-frame'));
     return fr && E.idoc.body.contains(fr) ? fr : null;
   }
+  F.cur = curFrame;
   /** Giro del marco en grados (propiedad CSS rotate, alrededor del centro). */
   function rotOf(fr) { return parseFloat(fr.style.rotate) || 0; }
   F.rotOf = rotOf;
@@ -434,12 +445,14 @@
 
   function placeBox() {
     var fr = curFrame();
-    // escribiendo dentro del cuadro no se ven los tiradores (Esc los saca)
-    if (!fr || (E.isEditing && E.isEditing())) { box.hidden = true; return; }
+    if (!fr) { box.hidden = true; return; }
     var r = fr.getBoundingClientRect(), f = pageFrame.getBoundingClientRect(), s = stage.getBoundingClientRect();
     var y = r.top + f.top - s.top;
     if (y + r.height < 0 || y > stage.clientHeight) { box.hidden = true; return; }
     box.hidden = false;
+    // escribiendo dentro del cuadro, como en Publisher, el marco sigue con
+    // sus tiradores (en discontinuo): se estira y se mueve sin salir del texto
+    box.classList.toggle('is-editing', !!(E.isEditing && E.isEditing()));
     box.classList.toggle('is-line', fr.getAttribute('data-shape') === 'line');
     // girado, el recuadro gira con el marco: se coloca por su centro (el
     // centro no se mueve al girar) con el tamaño sin girar
@@ -469,6 +482,8 @@
    */
   function drag(ev, fr, mode, target, now) {
     var sx = ev.clientX, sy = ev.clientY, o = geom(fr), moved = false;
+    // con varios marcos seleccionados (js/grupos.js) se mueven todos juntos
+    var mates = mode === 'move' && F.mates ? F.mates(fr).map(function (m) { return { el: m, g: geom(m) }; }) : [];
     // con un clic simple no se captura el puntero: el clic tiene que llegar
     // a la imagen (para elegirla) o al texto; se captura al empezar a mover
     if (now) { ev.preventDefault(); ev.stopPropagation(); capture(); }
@@ -510,6 +525,13 @@
       if (mode === 'move') {
         st.left = r1(o.l + dx, fine) + 'mm';
         st.top = r1(o.t + dy, fine) + 'mm';
+        // imán: guias, margenes y los demas marcos (js/reglas.js); Alt lo suelta
+        if (F.snap && !fine) F.snap(fr, mode, mates.map(function (m) { return m.el; }));
+        var ml = parseFloat(st.left) - o.l, mt = parseFloat(st.top) - o.t;
+        mates.forEach(function (m) {
+          m.el.style.left = r1(m.g.l + ml, true) + 'mm';
+          m.el.style.top = r1(m.g.t + mt, true) + 'mm';
+        });
       } else {
         var right = o.l + o.w, bottom = o.t + o.h;
         if (mode.indexOf('e') > -1) st.width = Math.max(MINW, r1(o.w + dx, fine)) + 'mm';
@@ -524,6 +546,7 @@
           st.top = t + 'mm';
           setH(fr, r1(bottom - t, true));
         }
+        if (!rot && F.snap && !fine) F.snap(fr, mode, []);
         if (rot) {
           var a0 = anchor(o), g1 = geom(fr), a1 = anchor(g1);
           st.left = r1(g1.l + a0.x - a1.x, true) + 'mm';
@@ -538,13 +561,16 @@
       target.removeEventListener('pointercancel', up);
       try { target.releasePointerCapture(ev.pointerId); } catch (e) {}
       document.body.classList.remove('is-framing');
+      if (F.snapEnd) F.snapEnd();
       if (!moved) return;
       // el clic que cierra un arrastre no abre el selector de imagen
       var d = fr.ownerDocument, eat = function (e) { e.stopPropagation(); e.preventDefault(); };
       d.addEventListener('click', eat, true);
       setTimeout(function () { d.removeEventListener('click', eat, true); }, 0);
       E.commit(mode === 'move' ? 'marco movido' : mode === 'rot' ? 'marco girado ' + (rotOf(fr) || 0) + '°' : 'marco redimensionado');
-      E.select(fr, { force: true });
+      // si se estaba escribiendo, se sigue escribiendo donde estaba el cursor
+      if (E.isEditing && E.isEditing()) E.refresh();
+      else E.select(fr, { force: true });
     }
     target.addEventListener('pointermove', mv);
     target.addEventListener('pointerup', up);
@@ -556,7 +582,7 @@
     if (!fr || ev.button !== 0 || !t.getAttribute) return;
     var mode = t.getAttribute('data-h') || (t.hasAttribute('data-edge') ? 'move' : '');
     if (!mode) return;
-    if (mode === 'move' && E.sel !== fr) E.select(fr);
+    if (mode === 'move' && E.sel !== fr && !fr.contains(E.sel)) E.select(fr);
     drag(ev, fr, mode, t, true);
   });
 
@@ -576,11 +602,14 @@
     if (!fr || !fr.matches || !fr.matches('.pb-frame') || inField(ev.target)) return;
     var act = E.idoc.activeElement;
     if (act && act.closest && act.closest('[contenteditable="true"]')) return;   // se esta escribiendo
-    var step = ev.shiftKey ? 5 : 1, g = geom(fr);
-    if (ev.key === 'ArrowLeft') fr.style.left = r1(g.l - step, true) + 'mm';
-    else if (ev.key === 'ArrowRight') fr.style.left = r1(g.l + step, true) + 'mm';
-    else if (ev.key === 'ArrowUp') fr.style.top = r1(g.t - step, true) + 'mm';
-    else fr.style.top = r1(g.t + step, true) + 'mm';
+    var step = ev.shiftKey ? 5 : 1;
+    [fr].concat(F.mates ? F.mates(fr) : []).forEach(function (m) {
+      var g = geom(m);
+      if (ev.key === 'ArrowLeft') m.style.left = r1(g.l - step, true) + 'mm';
+      else if (ev.key === 'ArrowRight') m.style.left = r1(g.l + step, true) + 'mm';
+      else if (ev.key === 'ArrowUp') m.style.top = r1(g.t - step, true) + 'mm';
+      else m.style.top = r1(g.t + step, true) + 'mm';
+    });
     ev.preventDefault();
     E.changed();
     E.refresh();
@@ -594,7 +623,9 @@
     d.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0 || !Ed.isPub()) return;
       var t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
-      var fr = t && t.closest ? t.closest('.pb-frame') : null;
+      var fr = t && t.closest ? outer(t.closest('.pb-frame')) : null;
+      // Mayus+clic y el recuadro de seleccion (js/grupos.js)
+      if (F.onPointer && F.onPointer(ev, fr, t)) return;
       if (!fr || t.closest('[contenteditable="true"]')) return;
       drag(ev, fr, 'move', fr, false);
     });

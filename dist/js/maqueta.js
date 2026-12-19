@@ -158,6 +158,7 @@
       var poly = 'polygon(' + pts.map(function (p) { return f2(p[0]) + 'px ' + f2(p[1]) + 'px'; }).join(', ') + ')';
       var css = 'float:' + (side === 'l' ? 'left' : 'right') + ';width:' + f2(width) + 'px;height:' + (n * STEP) + 'px;shape-outside:' + poly + ';';
       if (sp.getAttribute('style') !== css) sp.setAttribute('style', css);
+      sp.setAttribute('data-full', n * STEP);   // el alto sin recortar (js/cadenas.js lo usa al repartir)
       return sp;
     };
     var sl = put('l', lw, L), sr = put('r', rw, R.map(function (x) { return x; }));

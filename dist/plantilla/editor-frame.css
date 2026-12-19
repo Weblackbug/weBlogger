@@ -121,8 +121,22 @@ html[data-wb-kind="publisher"] .pb-sheet:empty::before {
   font-size: 0.85rem;
 }
 .pb-frame { outline: 1px dotted color-mix(in srgb, var(--text-muted) 45%, transparent); }
+/* texto que no cabe en el ultimo cuadro de la historia, como en Publisher */
+.pb-frame[data-overflow] { outline: 1px solid #dc2626; }
+.pb-frame[data-overflow]::after {
+  content: "A…"; position: absolute; right: -1px; bottom: -1px; z-index: 5;
+  padding: 1px 4px; border-radius: 2px 0 0 0; background: #dc2626; color: #fff;
+  font: 700 10px/1.2 system-ui, sans-serif; pointer-events: none;
+}
+.pb-frame[data-story]:not([data-overflow]) { outline-style: dashed; outline-color: color-mix(in srgb, #2563eb 55%, transparent); }
+html.wb-linking, html.wb-linking * { cursor: copy !important; }
+html.wb-linking .pb-frame.pb-text:not([data-story]):hover { outline: 2px solid #16a34a; }
 .pb-frame.pb-img, .pb-frame.pb-shape { cursor: move; user-select: none; }
 .pb-frame.pb-img > img { cursor: move !important; }
 .pb-frame.pb-shape[data-shape="line"]::after { content: ""; position: absolute; inset: -7px 0; }
 .pb-frame[data-wb-slot]:empty { display: block; border: 0; min-height: 12mm; }
 .pb-frame[data-wb-slot]:empty::before { content: "Cuadro vacío: escribe o arrastra aquí"; display: block; padding: 6px; }
+
+/* bordes de celda que se arrastran (js/tiradores.js) */
+html.wb-rs-col, html.wb-rs-col * { cursor: col-resize !important; }
+html.wb-rs-row, html.wb-rs-row * { cursor: row-resize !important; }

@@ -2073,6 +2073,30 @@ body {
 /* el hueco invisible que aparta el texto de una imagen (js/maqueta.js) */
 .pb-wrap { display: block; margin: 0 !important; padding: 0 !important; border: 0 !important; pointer-events: none; user-select: none; }
 .pb-frame > .pb-wrap + :not(.pb-wrap), .pb-frame > .pb-wrap + .pb-wrap + * { margin-top: 0 !important; }
+
+/* grupos de marcos: los de dentro se miden en % del grupo (js/grupos.js) */
+.pb-frame.pb-group { min-width: 0; min-height: 0; }
+.pb-group > .pb-frame { position: absolute; }
+
+/* cuadros de texto enlazados (js/cadenas.js): alto fijo, lo que no cabe sigue en el siguiente */
+.pb-frame[data-story] { overflow: hidden; }
+[data-cont] { text-indent: 0 !important; margin-top: 0 !important; }
+[data-cont]::first-letter { initial-letter: normal !important; float: none !important; font: inherit !important; color: inherit !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+[data-split] { margin-bottom: 0 !important; text-align-last: justify; }
+.pb-jump { margin: 0 !important; font-size: 7.5pt !important; font-style: italic; text-align: right; color: var(--text-muted); text-indent: 0 !important; }
+.pb-jump:first-child, .pb-wrap + .pb-jump { text-align: left; }
+
+/* letra capital (js/estilos-parrafo.js): cae justo sobre las lineas que ocupa */
+.wb-cap::first-letter {
+  initial-letter: var(--cap-lines, 3);
+  font-family: var(--cap-font, inherit);
+  color: var(--cap-color, var(--accent));
+  font-weight: 700;
+  margin-right: var(--cap-gap, 1mm);
+}
+.wb-cap[data-cap="elevada"]::first-letter { initial-letter: var(--cap-lines, 3) 1; }
+/* en el margen: la letra sale fuera y las lineas quedan a ras (--cap-w lo mide js/estilos-parrafo.js) */
+.wb-cap[data-cap="margen"]::first-letter { margin-left: calc(-1 * var(--cap-w, 2.2em) - var(--cap-gap, 1mm)); margin-right: var(--cap-gap, 1mm); }
 .pb-frame.pb-img > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pb-frame.pb-shape { background: var(--accent); }
 .pb-frame.pb-shape[data-shape="ellipse"] { border-radius: 50%; }

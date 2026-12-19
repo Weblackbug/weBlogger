@@ -38,6 +38,7 @@
     sel: [hasSel, 'Selecciona antes un bloque del artículo'],
     paper: [isPaper, 'Solo en periódicos, revistas, documentos y publicaciones'],
     sheet: [function () { return isPaper() && (pub().kind === 'documento' || pub().kind === 'publisher'); }, 'Solo en documentos y publicaciones'],
+    pub: [function () { return isPaper() && pub().kind === 'publisher'; }, 'Solo en publicaciones (marcos libres en la hoja)'],
     blog: [function () { return hasDoc() && pub().medium !== 'periodico'; }, 'Solo en blogs'],
     saved: [function () { return hasDoc() && !!D.s.path; }, 'Guarda antes el artículo'],
     desk: [function () { return !!WB.isDesktop; }, 'Solo en la aplicación de escritorio']

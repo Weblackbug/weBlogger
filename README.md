@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.5/weBlogger_1.3.5_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.5/weBlogger_1.3.5_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.6/weBlogger_1.3.6_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.6/weBlogger_1.3.6_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -148,6 +148,47 @@ Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, co
   - En una publicación, el texto de los cuadros que pisa el marco lo esquiva por el lado más ancho. *Cuadrado* sigue el rectángulo que lo encierra; *Estrecho* sigue su forma, girada o redonda; *Arriba y abajo* no deja texto a sus lados. *Detrás del texto* y *Delante del texto* no apartan nada. La *distancia al texto* se ajusta en milímetros. Las imágenes nuevas llegan con *Cuadrado*.
   - En un documento o un periódico, la imagen flota a la izquierda o a la derecha de su columna (*Cuadrado* o *Estrecho*) o queda centrada con el texto arriba y abajo, con su ancho en %.
 - Lo que se ve en pantalla es lo que sale en el PDF, en la impresora y en el HTML exportado.
+
+### Maquetar como en un programa profesional
+
+**Todo se estira con el ratón**, como en Word y Publisher:
+
+- **Cuadros de texto**: mientras se escribe dentro, el marco sigue a la vista (en discontinuo) con sus tiradores; se estira y se mueve por el borde sin perder el cursor.
+- **Imágenes del texto** (documentos, blogs y periódicos): ocho tiradores y el verde de girar. Las esquinas y los lados cambian el ancho, en % de la columna para que se adapte a cualquier pantalla; arriba y abajo cambian el alto de la foto, que se recorta sin deformarse. Doble clic en un tirador: tamaño original (o sin giro).
+- **Tablas**: los bordes de las celdas se arrastran para cambiar el ancho de cada columna y el alto de cada fila; el último borde y los tiradores de los lados cambian el ancho de toda la tabla. `Tab` pasa a la celda siguiente y en la última añade una fila; `Mayús+Tab`, a la anterior. Con el botón derecho sobre una celda: insertar filas y columnas a cualquier lado, eliminarlas, igualar columnas, ajustar al contenido y fila de títulos.
+- **Vídeos y HTML incrustado**: el ancho con los tiradores.
+
+**Reglas, guías e imán** (*Ver → Reglas y guías*):
+
+- Reglas en milímetros arriba y a la izquierda, contadas desde el borde del papel, con los márgenes en gris y la posición del ratón marcada.
+- **Guías**: se sacan arrastrando desde una regla hasta la hoja. Se mueven arrastrándolas, se quitan devolviéndolas a la regla y con doble clic se escribe su posición exacta.
+- *Guías de columnas y filas…* reparte la zona de dentro de los márgenes en columnas y filas con su separación.
+- Las guías son de toda la publicación, como las de la página maestra de Publisher, y se guardan con ella.
+- **Imán**: al mover o estirar un marco, se pega a las guías, a los márgenes, al centro de la hoja y a los bordes y centros de los demás marcos, y se ve en rosa la línea a la que se ha pegado. Con `Alt` se suelta (y se afina a décimas de milímetro).
+
+**Varios marcos a la vez y grupos** (*Editar → Organizar marcos*):
+
+- Para seleccionar varios marcos: `Mayús`+clic en cada uno, o arrastrar un recuadro sobre la hoja vacía. Los seleccionados se mueven juntos con el ratón y las flechas, y `Supr` los borra.
+- **Agrupar** (`Ctrl+G`): el grupo se mueve, se estira y se gira entero. **Desagrupar** (`Ctrl+Mayús+G`) devuelve cada marco a su sitio, con el giro del grupo sumado al suyo.
+- **Alinear** a la izquierda, al centro, a la derecha, arriba, en medio o abajo: entre ellos o, con uno solo, con los márgenes. **Distribuir** a lo ancho o a lo alto con el mismo espacio entre ellos.
+
+**Cuadros de texto enlazados**, como en Publisher e InDesign (panel *Propiedades* o *Formato → Cuadros de texto enlazados*):
+
+- *Enlazar con otro cuadro…* y clic en el cuadro donde debe seguir el texto, en la misma página o en otra. *Seguir en una página nueva* crea la página y el cuadro de una vez.
+- El texto que no cabe pasa al siguiente cuadro y el párrafo se parte por la palabra exacta. Se escriba en el cuadro que se escriba, el texto vuelve a repartirse y el cursor sigue en su sitio.
+- Si el último cuadro no da para todo, se marca en rojo con «A…», como en Publisher, y no se pierde nada.
+- Opcional, como en los periódicos: «Sigue en la página N» al pie y «Viene de la página N» arriba.
+- *Romper el enlace* devuelve el texto al cuadro; borrar un cuadro de la historia pasa su texto al anterior.
+
+**Estilos de párrafo** (*Formato → Estilos de párrafo…*, el selector de estilo de la barra o el panel *Propiedades*):
+
+- Cada estilo guarda la etiqueta (párrafo, título, cita), la letra, el cuerpo, el grosor, la cursiva, el color, el interlineado, el espaciado, la alineación, la sangría, los espacios antes y después, las mayúsculas, la letra capital y el **estilo siguiente** al pulsar Intro (Titular → Subtítulo → Entradilla → Cuerpo).
+- Al cambiar un estilo, cambian a la vez todos los párrafos que lo usan. Lo puesto a mano encima manda, como en Word.
+- *Nuevo a partir del párrafo* copia el formato del párrafo del cursor; *Actualizar el estilo con este párrafo* hace lo contrario.
+- *Añadir los estilos de prensa* crea un juego completo: Titular, Subtítulo, Entradilla, Cuerpo con capital, Cuerpo de texto, Ladillo, Cita destacada, Pie de foto y Firma.
+- Los estilos son de toda la publicación y viajan en su CSS: se guardan, se exportan y se imprimen.
+
+**Letra capital** (*Formato → Letra capital…*): en el texto, en el margen o elevada. Se eligen las líneas que ocupa, su letra, su color y la distancia al texto, y la letra cae exactamente sobre esas líneas.
 
 ## Plantillas de blog
 
@@ -357,6 +398,12 @@ contrato está en `herramientas/CONTRATOS.md`, con un comprobador para cada piez
 | `Ctrl+Intro` | salto de página (documentos y periódicos) |
 | `Ctrl+rueda` | zoom hacia donde está el ratón (también pellizcando en el panel táctil) |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | ampliar / reducir / 100 % |
+| `Ctrl+P` / `Ctrl+Mayús+P` | imprimir / PDF para imprenta |
+| `Mayús`+clic | añadir o quitar un marco de la selección (publicaciones) |
+| `Ctrl+G` / `Ctrl+Mayús+G` | agrupar / desagrupar marcos |
+| `Tab` / `Mayús+Tab` en una tabla | celda siguiente (en la última, fila nueva) / anterior |
+| flechas (`Mayús`: 5 mm) | mover los marcos seleccionados 1 mm |
+| `Alt` al arrastrar | sin imán, a décimas de milímetro |
 | `F5` | vista previa |
 | `F9` | plegar el panel |
 | `F11` | pantalla completa |
@@ -391,6 +438,11 @@ weBlogger/
 │     ├─ formato.js             cinta de texto, texto artístico, imágenes
 │     ├─ arte.js                galería de 508 estilos de texto artístico y su buscador
 │     ├─ maqueta.js             el texto rodea las imágenes (ajuste del texto) y su giro
+│     ├─ reglas.js              reglas, guías e imán
+│     ├─ grupos.js              varios marcos: agrupar, alinear, distribuir
+│     ├─ cadenas.js             cuadros de texto enlazados
+│     ├─ estilos-parrafo.js     estilos de párrafo y letra capital
+│     ├─ tiradores.js           tiradores de imágenes, tablas y vídeos; columnas y filas de tabla
 │     ├─ paneles.js             elementos, propiedades, página, esquema
 │     └─ app.js                 biblioteca, archivo, vista previa, menús
 └─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventana
