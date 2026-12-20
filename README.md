@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.6/weBlogger_1.3.6_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.6/weBlogger_1.3.6_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.7/weBlogger_1.3.7_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.7/weBlogger_1.3.7_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -150,6 +150,20 @@ Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, co
 - Lo que se ve en pantalla es lo que sale en el PDF, en la impresora y en el HTML exportado.
 
 ### Maquetar como en un programa profesional
+
+**La hoja, como en Word**:
+
+- **Panel de páginas** a la izquierda (*Ver → Panel de páginas*): una miniatura numerada por hoja. Un clic lleva a ella; arrastrándola arriba o abajo se cambia el orden de las páginas (en un documento, el de las secciones); con el botón derecho se añade, duplica, mueve o quita. Su **buscador** marca las hojas donde sale lo buscado y lo resalta en amarillo en la página; `Intro` salta a la siguiente.
+- **Color y tipo de hoja** (*Formato → Color y tipo de hoja…*): lisa, rayada, de cuaderno con margen, cuadriculada, de 5 mm, milimetrada, punteada, de pentagramas o isométrica, con el paso y el color de las líneas. Sale igual en el PDF y al imprimir.
+- **Tamaños de papel normalizados**: A0 a A6, B4 a B6, B5 japonés, folio, cuartilla, Carta, Oficio, Executive, Statement, Tabloid, sobres DL, C4, C5 y C6, fotos de 10 × 15 y 13 × 18, cuadrado y **a medida**. El sangrado para imprenta, con marcas de corte, está en *Exportar → PDF para imprenta*.
+- **Párrafo** (botón ¶ de la cinta o *Formato → Párrafo…*): sangría izquierda, derecha, de primera línea y francesa; espacio antes y después; interlineado sencillo, 1,15, 1,5, doble, múltiple o exacto; separación de letras y espacio entre palabras, con vista previa. En la cinta: reducir y aumentar la sangría y la separación de letras.
+- Los párrafos no llevan recuadros al escribir y un documento o cuadro de texto nuevo empieza vacío.
+
+**Formas y esquemas** (panel *Elementos* de una publicación, o *Insertar*):
+
+- 65 formas: básicas (rectángulos, elipse, polígonos, cruz, corazón, nube, cilindro, cubo…), flechas, estrellas y sellos, bocadillos y todas las del **diagrama de flujo** (proceso, decisión, inicio y fin, datos, documento, base de datos, subrutina, preparación, retraso, conectores de página…).
+- Llevan texto dentro (doble clic para escribir) y tienen relleno, borde, grosor, trazo continuo, discontinuo o punteado, sombra y transparencia. Se estiran, se giran y se alinean como cualquier marco.
+- **Conectores**: flecha, línea, flecha doble, en ángulo y curvo, con puntas de flecha, círculo, rombo o barra. Cada extremo se arrastra con su tirador: soltado sobre una forma queda pegado a ella y la sigue al moverla. *Formato → Conectar dos formas* los pone con dos clics.
 
 **Todo se estira con el ratón**, como en Word y Publisher:
 
@@ -443,6 +457,9 @@ weBlogger/
 │     ├─ cadenas.js             cuadros de texto enlazados
 │     ├─ estilos-parrafo.js     estilos de párrafo y letra capital
 │     ├─ tiradores.js           tiradores de imágenes, tablas y vídeos; columnas y filas de tabla
+│     ├─ hoja.js                color y tipo de hoja, panel de páginas con buscador
+│     ├─ parrafo.js             sangrías, espaciado, interlineado y separación de letras
+│     ├─ formas.js              formas, diagramas de flujo y conectores
 │     ├─ paneles.js             elementos, propiedades, página, esquema
 │     └─ app.js                 biblioteca, archivo, vista previa, menús
 └─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventana

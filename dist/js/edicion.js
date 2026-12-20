@@ -31,6 +31,7 @@
 
   // Formatos de papel. `std` es la norma o el uso que lo fija; `press` la
   // norma de impresion habitual (prensa = ISO 12647-3, estucado = ISO 12647-2).
+  var Ed_GROUPS;
   var PAPERS = [
     { id: 'tabloide', name: 'Tabloide', mm: [280, 430], m: 10, std: 'compacto', press: 'prensa', desc: 'El de casi todos los diarios populares, regionales y compactos.' },
     { id: 'berlines', name: 'Berlinés', mm: [315, 470], m: 11, std: 'DIN 16604', press: 'prensa', desc: 'El formato intermedio de muchos diarios europeos de referencia.' },
@@ -46,11 +47,37 @@
     { id: 'carta', name: 'Carta', mm: [216, 279], m: 25, std: 'ANSI · Letter', press: 'estucado', office: true, desc: 'El tamaño de carta americano.' },
     { id: 'oficio', name: 'Oficio', mm: [216, 356], m: 25, std: 'ANSI · Legal', press: 'estucado', office: true, desc: 'El tamaño legal americano, más largo que la carta.' },
     { id: 'a6', name: 'A6', mm: [105, 148], m: 8, std: 'ISO 216 · A6', press: 'cartulina', office: true, desc: 'Cuartilla: postales, invitaciones y octavillas.' },
-    { id: 'tarjeta', name: 'Tarjeta de visita', mm: [55, 85], m: 4, std: 'ISO 7810 · ID-1', press: 'cartulina', office: true, desc: 'La tarjeta de visita de 85 × 55 mm.' }
+    { id: 'tarjeta', name: 'Tarjeta de visita', mm: [55, 85], m: 4, std: 'ISO 7810 · ID-1', press: 'cartulina', office: true, desc: 'La tarjeta de visita de 85 × 55 mm.' },
+    // el resto de tamaños normalizados, como en Word y Publisher
+    { id: 'a0', name: 'A0', mm: [841, 1189], m: 20, std: 'ISO 216 · A0', press: 'estucado', office: true, grp: 'ISO A', desc: 'Póster de gran formato.' },
+    { id: 'a1', name: 'A1', mm: [594, 841], m: 18, std: 'ISO 216 · A1', press: 'estucado', office: true, grp: 'ISO A', desc: 'Póster y cartel grande.' },
+    { id: 'a2', name: 'A2', mm: [420, 594], m: 15, std: 'ISO 216 · A2', press: 'estucado', office: true, grp: 'ISO A', desc: 'Cartel.' },
+    { id: 'b4', name: 'B4', mm: [250, 353], m: 20, std: 'ISO 216 · B4', press: 'estucado', office: true, grp: 'ISO B', desc: 'Entre A4 y A3.' },
+    { id: 'b5', name: 'B5', mm: [176, 250], m: 18, std: 'ISO 216 · B5', press: 'estucado', office: true, grp: 'ISO B', desc: 'Libros y cuadernos.' },
+    { id: 'b6', name: 'B6', mm: [125, 176], m: 12, std: 'ISO 216 · B6', press: 'estucado', office: true, grp: 'ISO B', desc: 'Libro de bolsillo.' },
+    { id: 'jisb5', name: 'B5 (JIS)', mm: [182, 257], m: 18, std: 'JIS P 0138', press: 'estucado', office: true, grp: 'ISO B', desc: 'El B5 japonés.' },
+    { id: 'folio', name: 'Folio', mm: [215, 315], m: 25, std: 'folio español', press: 'estucado', office: true, grp: 'Otros', desc: 'El folio tradicional español.' },
+    { id: 'cuartilla', name: 'Cuartilla', mm: [157, 215], m: 18, std: 'medio folio español', press: 'estucado', office: true, grp: 'Otros', desc: 'Media hoja de folio.' },
+    { id: 'executive', name: 'Executive', mm: [184, 267], m: 20, std: 'ANSI · Executive', press: 'estucado', office: true, grp: 'Norteamérica', desc: 'Papel de carta ejecutivo.' },
+    { id: 'statement', name: 'Statement', mm: [140, 216], m: 15, std: 'ANSI · Half Letter', press: 'estucado', office: true, grp: 'Norteamérica', desc: 'Media carta.' },
+    { id: 'tabloid', name: 'Tabloid / Ledger', mm: [279, 432], m: 15, std: 'ANSI B', press: 'estucado', office: true, grp: 'Norteamérica', desc: '11 × 17 pulgadas.' },
+    { id: 'dl', name: 'Sobre DL', mm: [110, 220], m: 10, std: 'ISO 269 · DL', press: 'cartulina', office: true, grp: 'Sobres', desc: 'El sobre alargado de carta.' },
+    { id: 'c4', name: 'Sobre C4', mm: [229, 324], m: 15, std: 'ISO 269 · C4', press: 'cartulina', office: true, grp: 'Sobres', desc: 'Para un A4 sin doblar.' },
+    { id: 'c5', name: 'Sobre C5', mm: [162, 229], m: 12, std: 'ISO 269 · C5', press: 'cartulina', office: true, grp: 'Sobres', desc: 'Para un A4 doblado en dos.' },
+    { id: 'c6', name: 'Sobre C6', mm: [114, 162], m: 10, std: 'ISO 269 · C6', press: 'cartulina', office: true, grp: 'Sobres', desc: 'Para un A4 doblado en cuatro.' },
+    { id: 'foto10', name: 'Foto 10 × 15', mm: [102, 152], m: 5, std: '4 × 6 pulgadas', press: 'cartulina', office: true, grp: 'Fotos y tarjetas', desc: 'La foto de siempre y la postal.' },
+    { id: 'foto13', name: 'Foto 13 × 18', mm: [127, 178], m: 6, std: '5 × 7 pulgadas', press: 'cartulina', office: true, grp: 'Fotos y tarjetas', desc: 'Foto mediana e invitación.' },
+    { id: 'cuadrado', name: 'Cuadrado 210', mm: [210, 210], m: 12, std: 'cuadrado', press: 'estucado', office: true, grp: 'Fotos y tarjetas', desc: 'Folletos y álbumes cuadrados.' }
   ];
+  // grupo de cada papel en las listas (los primeros, por su uso)
+  PAPERS.forEach(function (p) {
+    if (p.grp) return;
+    p.grp = /^(a3|a4|a5|a6|revista)$/.test(p.id) ? 'ISO A' : /^(carta|oficio)$/.test(p.id) ? 'Norteamérica' : p.id === 'tarjeta' ? 'Fotos y tarjetas' : p.id === 'magazine' ? 'Otros' : 'Prensa';
+  });
+  Ed_GROUPS = ['ISO A', 'ISO B', 'Norteamérica', 'Otros', 'Sobres', 'Fotos y tarjetas', 'Prensa'];
   var PRESS_PAPERS = PAPERS.filter(function (p) { return !p.office; });
 
-  var Ed = WB.edition = { PAPERS: PAPERS, pending: null };
+  var Ed = WB.edition = { PAPERS: PAPERS, GROUPS: Ed_GROUPS, pending: null };
   pub.medium = 'blog';
   pub.paper = 'tabloide';
   // lo que se edita sobre la hoja (medium 'periodico') es de una clase:
@@ -60,7 +87,26 @@
   pub.margin = null;      // margen propio en mm (null: el del papel)
   pub.docOpts = {};       // numeracion y encabezado de un documento
 
-  function rawPaper(id) { return PAPERS.filter(function (p) { return p.id === (id || pub.paper); })[0] || PAPERS[0]; }
+  function rawPaper(id) {
+    id = id || pub.paper;
+    // a medida: el tamaño va en las opciones de la publicacion
+    if (id === 'custom') {
+      var c = (pub.docOpts && pub.docOpts.size) || [210, 297];
+      return { id: 'custom', name: 'A medida', mm: [+c[0] || 210, +c[1] || 297], m: Math.min(20, Math.round(Math.min(+c[0] || 210, +c[1] || 297) / 12)), std: 'a medida', press: 'estucado', office: true, grp: 'A medida', desc: 'El tamaño que tú elijas.' };
+    }
+    return PAPERS.filter(function (p) { return p.id === id; })[0] || PAPERS[0];
+  }
+  /** Lista de opciones agrupadas, para un <select>. */
+  Ed.paperOptions = function (filter, sel) {
+    var out = [];
+    Ed_GROUPS.forEach(function (g) {
+      var ps = PAPERS.filter(function (p) { return p.grp === g && (!filter || filter(p)); });
+      if (!ps.length) return;
+      out.push(h('optgroup', { label: g }, ps.map(function (p) { return h('option', { value: p.id, text: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm' }); })));
+    });
+    out.push(h('optgroup', { label: 'A medida' }, [h('option', { value: 'custom', text: 'A medida…' })]));
+    return out;
+  };
   /** El papel en uso. En documentos y publicaciones, con su orientacion y su margen. */
   function paper(id) {
     var p = rawPaper(id);
@@ -144,7 +190,7 @@
         // del texto. La barra de desplazamiento siempre esta, y su ancho se
         // suma al del marco para que la hoja mida justo lo que el papel.
         sheet.textContent = 'html { background: #8d929a; overflow-y: scroll; }\n' +
-          'body { width: ' + p.mm[0] + 'mm; min-height: ' + p.mm[1] + 'mm; padding: ' + p.m + 'mm !important; overflow-x: hidden; background: var(--bg-primary) !important; box-shadow: 0 0 0 1px #0000002e; }';
+          'body { width: ' + p.mm[0] + 'mm; min-height: ' + p.mm[1] + 'mm; padding: ' + p.m + 'mm !important; overflow-x: hidden; background: var(--bg-primary) !important; box-shadow: 0 0 0 1px #00000024, 0 4px 10px #00000033, 0 14px 34px #00000038; }';
         var bar = Math.max(0, Math.round(d.defaultView.innerWidth - d.documentElement.clientWidth * zoomOf(d)));
         E.setWidth(Math.ceil(p.mm[0] * MM), bar);
       } else {

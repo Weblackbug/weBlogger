@@ -592,7 +592,7 @@
       if (WB.edition && WB.edition.catVisible && !WB.edition.catVisible(c)) return;
       out.push({
         icon: c.items[0].icon, label: c.cat, need: 'doc',
-        sub: c.items.map(function (it) { return { icon: it.icon, label: it.name, action: 'insert:' + it.id }; })
+        sub: c.items.filter(function (it) { return !it.hidden; }).map(function (it) { return { icon: it.icon, label: it.name, action: 'insert:' + it.id }; })
       });
     });
     return out;
@@ -683,6 +683,13 @@
         { icon: 'ic-sparkle', label: 'Efecto de texto', need: 'text', sub: function () { return WB.TEXT_FX.map(function (f) { return { label: f.name, action: 'fx:' + f.id }; }); } },
         { icon: 'ic-sparkle', label: 'Texto artístico (curvado, 3D)', action: 'art' },
         { sep: true },
+        { icon: 'ic-para', label: 'Párrafo: sangría, espaciado, interlineado…', action: 'para-dialog', need: 'doc' },
+        { label: 'Aumentar la sangría', action: 'indent:in', need: 'doc' },
+        { label: 'Reducir la sangría', action: 'indent:out', need: 'doc' },
+        { icon: 'ic-palette', label: 'Color y tipo de hoja…', action: 'sheet-style', need: 'doc' },
+        { sep: true },
+        { icon: 'ic-box', label: 'Formas y esquemas…', action: 'shape-pick', need: 'pub' },
+        { icon: 'ic-link', label: 'Conectar dos formas con una flecha', action: 'shape-connect:elbow', need: 'pub' },
         { icon: 'ic-para', label: 'Estilos de párrafo…', action: 'para-styles', need: 'doc' },
         { icon: 'ic-plus', label: 'Nuevo estilo a partir del párrafo…', action: 'para-style-new', need: 'doc' },
         { icon: 'ic-dropcap', label: 'Letra capital…', action: 'drop-cap', need: 'doc' },
@@ -708,6 +715,7 @@
         { icon: 'ic-globe', label: 'Blog (web, lectura seguida)', action: 'medium:blog', check: 'medium:blog' },
         { icon: 'ic-masthead', label: 'Periódico o revista (papel)', action: 'medium:periodico', check: 'medium:periodico' },
         { icon: 'ic-settings', label: 'Configurar página: orientación, márgenes, numeración…', action: 'page-setup' },
+        { icon: 'ic-palette', label: 'Color y tipo de hoja: rayada, cuadriculada…', action: 'sheet-style' },
         { icon: 'ic-divider', label: 'Insertar salto de página', accel: 'Ctrl+Intro', action: 'page-break' },
         { icon: 'ic-new', label: 'Tamaño del papel', need: 'paper', sub: function () { return WB.edition.PAPERS.map(function (p) { return { label: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm', action: 'paper:' + p.id, check: 'paper:' + p.id, disabled: WB.pub.medium !== 'periodico' }; }); } },
         { sep: true },
@@ -746,6 +754,7 @@
         { icon: 'ic-monitor', label: 'Ajustar al ancho', action: 'zoom:width', need: 'doc' },
         { icon: 'ic-new', label: 'Página entera', action: 'zoom:page', need: 'doc' },
         { sep: true },
+        { icon: 'ic-cards', label: 'Panel de páginas (a la izquierda)', action: 'page-nav', check: 'pagenav', need: 'doc' },
         { group: 'Reglas y guías' },
         { label: 'Reglas', action: 'rulers', check: 'rulers' },
         { label: 'Guías', action: 'guides', check: 'guides', need: 'pub' },

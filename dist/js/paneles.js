@@ -130,15 +130,49 @@
 
   /* ====================================================== elementos ====== */
 
+  // categorias plegadas: se recuerdan entre sesiones
+  function closedCats() {
+    var v = WB.cfg.get('Blocks Closed', null);
+    if (v === null || v === undefined) return null;
+    return String(v).split('|').filter(Boolean);
+  }
+  function saveClosed() {
+    var out = [];
+    paneBlocks.querySelectorAll('.blk-sec.is-closed').forEach(function (s) { out.push(s.getAttribute('data-cat')); });
+    WB.cfg.set('Blocks Closed', out.join('|') || '|');
+  }
+  function setOpen(sec, open) {
+    sec.classList.toggle('is-closed', !open);
+    sec.querySelector('.blk-cat').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   function buildBlocks() {
     paneBlocks.textContent = '';
     paneBlocks.appendChild(note('Arrastra un elemento a la página, o haz clic para añadirlo debajo de lo seleccionado.'));
-    WB.CATALOG.forEach(function (cat) {
+    // buscador y plegar o desplegar todo
+    var find = h('input', { type: 'search', class: 'input blk-find', placeholder: 'Buscar un elemento…', spellcheck: false, autocomplete: 'off' });
+    var all = function (open) {
+      paneBlocks.querySelectorAll('.blk-sec').forEach(function (s) { if (!s.hidden) setOpen(s, open); });
+      saveClosed();
+    };
+    paneBlocks.appendChild(h('div', { class: 'blk-tools' }, [
+      find,
+      h('button', { type: 'button', class: 'icon-btn mini', title: 'Desplegar todas las categorías', onclick: function () { all(true); } }, [icon('ic-down')]),
+      h('button', { type: 'button', class: 'icon-btn mini', title: 'Plegar todas las categorías', onclick: function () { all(false); } }, [icon('ic-up')])
+    ]));
+    var closed = closedCats();
+    var free = 0;
+    WB.CATALOG.forEach(function (cat, ci) {
       // `only`: categorias que solo valen en una clase de edicion (js/documentos.js)
-      paneBlocks.appendChild(h('h4', { class: 'blk-cat', text: cat.cat, 'data-only': cat.only || '' }));
-      var grid = h('div', { class: 'blk-grid', 'data-only': cat.only || '' });
+      var head = h('button', { type: 'button', class: 'blk-cat', 'aria-expanded': 'true', title: 'Clic: plegar o desplegar' }, [
+        h('span', { class: 'blk-chev' }), h('span', { class: 'blk-name', text: cat.cat }), h('span', { class: 'blk-n', text: String(cat.items.filter(function (it) { return !it.hidden; }).length) })
+      ]);
+      var grid = h('div', { class: 'blk-grid' });
+      var sec = h('section', { class: 'blk-sec', 'data-only': cat.only || '', 'data-cat': cat.cat }, [head, grid]);
       cat.items.forEach(function (it) {
+        if (it.hidden) return;   // se puede insertar por su nombre, pero no sale en el panel
         var b = h('button', { type: 'button', class: 'blk', title: it.name }, [icon(it.icon), h('span', { text: it.name })]);
+        b.setAttribute('data-name', it.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
         b.addEventListener('pointerdown', function (ev) {
           E.startDrag(ev, {
             kind: it.kind || 'content',
@@ -149,7 +183,19 @@
         });
         grid.appendChild(b);
       });
-      paneBlocks.appendChild(grid);
+      // la primera vez, abiertas solo las primeras de cada clase de edicion
+      setOpen(sec, closed ? closed.indexOf(cat.cat) < 0 : (cat.only ? cat.cat === 'Publicación' || cat.cat === 'Formas básicas' : (free++) < 2));
+      head.addEventListener('click', function () { setOpen(sec, sec.classList.contains('is-closed')); saveClosed(); });
+      paneBlocks.appendChild(sec);
+    });
+    find.addEventListener('input', function () {
+      var q = find.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      paneBlocks.classList.toggle('is-finding', !!q);
+      paneBlocks.querySelectorAll('.blk-sec').forEach(function (sec) {
+        var n = 0;
+        sec.querySelectorAll('.blk').forEach(function (b) { var on = !q || b.getAttribute('data-name').indexOf(q) > -1; b.hidden = !on; if (on) n++; });
+        sec.classList.toggle('is-empty', !!q && !n);
+      });
     });
   }
 

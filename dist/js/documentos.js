@@ -47,8 +47,8 @@
 
   WB.CATALOG.unshift({
     cat: 'Publicación', only: 'publisher', items: [
-      { id: 'pb-text', name: 'Cuadro de texto', icon: 'ic-para', frame: true, html: function () { return '<div class="pb-frame pb-text" data-wb-slot style="width:80mm"><p>Escribe aquí el texto del cuadro.</p></div>'; } },
-      { id: 'pb-title', name: 'Cuadro de título', icon: 'ic-headline', frame: true, html: function () { return '<div class="pb-frame pb-text" data-wb-slot style="width:130mm"><h2>Título</h2></div>'; } },
+      { id: 'pb-text', name: 'Cuadro de texto', icon: 'ic-para', frame: true, html: function () { return '<div class="pb-frame pb-text" data-wb-slot style="width:80mm"><p></p></div>'; } },
+      { id: 'pb-title', name: 'Cuadro de título', icon: 'ic-headline', frame: true, html: function () { return '<div class="pb-frame pb-text" data-wb-slot style="width:130mm"><h2></h2></div>'; } },
       { id: 'pb-img', name: 'Marco de imagen', icon: 'ic-image', frame: true, html: function () { return '<div class="pb-frame pb-img" data-wrap="square" style="width:80mm;height:55mm"><img src="' + IMG + '" alt="" /></div>'; } },
       { id: 'pb-rect', name: 'Rectángulo', icon: 'ic-box', frame: true, html: function () { return '<div class="pb-frame pb-shape" data-shape="rect" style="width:60mm;height:35mm"></div>'; } },
       { id: 'pb-ellipse', name: 'Elipse', icon: 'ic-moon', frame: true, html: function () { return '<div class="pb-frame pb-shape" data-shape="ellipse" style="width:45mm;height:45mm"></div>'; } },
@@ -182,8 +182,7 @@
   /* ------------------------------------------- fichas de «Nueva edicion» -- */
 
   function blankCard(kind, cls, icon, title, text, btn, getTitle) {
-    var papers = Ed.PAPERS.filter(function (p) { return p.office || p.id === 'a3'; });
-    var selPaper = h('select', { class: 'input' }, papers.map(function (p) { return h('option', { value: p.id, text: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm' }); }));
+    var selPaper = h('select', { class: 'input' }, Ed.paperOptions(function (p) { return p.office || p.id === 'a3'; }).filter(function (g) { return g.label !== 'A medida'; }));
     selPaper.value = 'a4';
     var selOr = h('select', { class: 'input' }, [h('option', { value: 'v', text: 'Vertical' }), h('option', { value: 'h', text: 'Apaisado' })]);
     return h('section', { class: 'ed-card ed-compact ' + cls }, [
@@ -313,9 +312,19 @@
   Ed.pageSetup = function () {
     if (!E.idoc || !Ed.isSheet()) { WB.ui.status('configurar página es para documentos y publicaciones'); return Promise.resolve(); }
     var isDoc = pub.kind === 'documento', o = pub.docOpts || {}, now = Ed.paper();
-    var papers = Ed.PAPERS.filter(function (p) { return p.office || p.id === 'a3' || p.id === pub.paper; });
-    var selPaper = h('select', { class: 'input' }, papers.map(function (p) { return h('option', { value: p.id, text: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm' }); }));
+    var selPaper = h('select', { class: 'input' }, Ed.paperOptions(function (p) { return p.office || p.id === 'a3' || p.id === pub.paper; }));
     selPaper.value = pub.paper;
+    // a medida: ancho y alto en mm
+    var cur0 = Ed.rawPaper(pub.paper);
+    var inW = h('input', { type: 'number', class: 'input', min: 20, max: 2000, step: 1 }), inH = h('input', { type: 'number', class: 'input', min: 20, max: 2000, step: 1 });
+    inW.value = cur0.mm[0]; inH.value = cur0.mm[1];
+    var sizeRow = h('div', { class: 'press-cols' });
+    var syncSize = function () {
+      var c = selPaper.value === 'custom';
+      sizeRow.hidden = !c;
+      if (!c) { var rp = Ed.rawPaper(selPaper.value); inW.value = rp.mm[0]; inH.value = rp.mm[1]; }
+    };
+    selPaper.addEventListener('change', syncSize);
     var selOr = h('select', { class: 'input' }, [h('option', { value: 'v', text: 'Vertical' }), h('option', { value: 'h', text: 'Apaisado' })]);
     selOr.value = pub.orient === 'h' ? 'h' : 'v';
     var selMargin = h('select', { class: 'input' }, MARGINS.map(function (m) { return h('option', { value: m[0], text: m[1] }); }));
@@ -334,8 +343,12 @@
     var inHeader = h('input', { type: 'text', class: 'input', spellcheck: false, autocomplete: 'off', placeholder: 'Por ejemplo: el título del documento' });
     inHeader.value = o.header || '';
     var fld = function (label, control) { return h('label', { class: 'field' }, [h('span', { text: label }), control]); };
+    sizeRow.appendChild(fld('Ancho (mm)', inW));
+    sizeRow.appendChild(fld('Alto (mm)', inH));
+    syncSize();
     var kids = [
       h('div', { class: 'press-cols' }, [fld('Papel', selPaper), fld('Orientación', selOr)]),
+      sizeRow,
       h('div', { class: 'press-cols' }, [fld('Márgenes', selMargin), fld('En milímetros', inMargin)])
     ];
     if (isDoc) {
@@ -354,10 +367,14 @@
     }).then(function (id) {
       if (id !== 'ok') return;
       var m = parseFloat(String(inMargin.value).replace(',', '.'));
+      if (selPaper.value === 'custom') {
+        pub.docOpts = Object.assign({}, pub.docOpts, { size: [Math.max(20, Math.min(2000, +inW.value || 210)), Math.max(20, Math.min(2000, +inH.value || 297))] });
+      }
       pub.paper = Ed.rawPaper(selPaper.value).id;
       pub.orient = selOr.value === 'h' ? 'h' : 'v';
       pub.margin = isFinite(m) ? Math.max(0, Math.min(80, m)) : null;
-      if (isDoc) pub.docOpts = { numbers: cNum.checked, numPos: selPos.value, header: inHeader.value.trim() };
+      // se conservan las demas opciones (guias, papel a medida, tipo de hoja...)
+      if (isDoc) pub.docOpts = Object.assign({}, pub.docOpts, { numbers: cNum.checked, numPos: selPos.value, header: inHeader.value.trim() });
       syncSheets();
       WB.ui.markDirty(true);
       Ed.applyView();
@@ -445,7 +462,8 @@
 
   function placeBox() {
     var fr = curFrame();
-    if (!fr) { box.hidden = true; return; }
+    // un conector tiene sus propios tiradores, en los extremos (js/formas.js)
+    if (!fr || fr.matches('.pb-conn')) { box.hidden = true; return; }
     var r = fr.getBoundingClientRect(), f = pageFrame.getBoundingClientRect(), s = stage.getBoundingClientRect();
     var y = r.top + f.top - s.top;
     if (y + r.height < 0 || y > stage.clientHeight) { box.hidden = true; return; }
@@ -693,6 +711,9 @@
     sheet.appendChild(fr);
     E.commit(item.name + ' añadido');
     E.select(fr, { scroll: !(place && place.dropped) });
+    // un cuadro de texto nuevo esta vacio, con el cursor dentro: se escribe ya
+    var first = fr.matches('.pb-text') ? fr.querySelector('[contenteditable="true"]') : null;
+    if (first && !first.textContent.trim()) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
     return el;
   };
 
@@ -726,7 +747,7 @@
     if (shape !== 'line') {
       k.push(U.fRange(fixedH(fr) ? 'Alto' : 'Alto mínimo', { min: MINH, max: sh + 20, value: r1(g.h), unit: ' mm', on: function (v) { setH(fr, v); chg(); } }));
     }
-    if (shape) {
+    if (shape && !fr.matches('.pb-svgshape')) {
       k.push(U.fSelect('Forma', [['rect', 'Rectángulo'], ['ellipse', 'Elipse'], ['line', 'Línea']], shape, function (v) {
         fr.setAttribute('data-shape', v);
         if (v === 'line') { fr.style.height = ''; fr.style.minHeight = ''; }
@@ -795,7 +816,7 @@
   var baseExtra = P.extra;
   P.extra = function (el, t) {
     var more = (baseExtra && baseExtra(el, t)) || [];
-    if (el && el.matches && el.matches('.pb-frame') && Ed.isPub()) more = [frameGroup(el)].concat(more);
+    if (el && el.matches && el.matches('.pb-frame') && !el.matches('.pb-conn') && Ed.isPub()) more = [frameGroup(el)].concat(more);
     return more;
   };
 

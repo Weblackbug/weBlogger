@@ -259,9 +259,27 @@
         <option value="1">1,0</option>
         <option value="1.15">1,15</option>
         <option value="1.4">1,4</option>
+        <option value="1.5">1,5</option>
         <option value="1.75">1,75</option>
         <option value="2">2,0</option>
         <option value="2.5">2,5</option>
+      </select>
+    </label>
+    <div class="tool-group">
+      <button class="icon-btn glyph" type="button" data-pfmt="outdent" title="Reducir la sangría">⇤</button>
+      <button class="icon-btn glyph" type="button" data-pfmt="indent" title="Aumentar la sangría (12,5 mm)">⇥</button>
+      <button class="icon-btn glyph" type="button" data-pfmt="dialog" title="Párrafo: sangría, espaciado, interlineado y separación de letras…">¶</button>
+    </div>
+    <label class="tool-field" title="Separación de letras">
+      <select id="fmtTrack" aria-label="Separación de letras">
+        <option value="">Letras…</option>
+        <option value="-0.06em">Muy juntas</option>
+        <option value="-0.03em">Juntas</option>
+        <option value="normal">Normal</option>
+        <option value="0.03em">Separadas</option>
+        <option value="0.08em">Muy separadas</option>
+        <option value="0.15em">Espaciadas</option>
+        <option value="0.3em">E s p a c i a d a s</option>
       </select>
     </label>
     <label class="tool-field" title="Efectos de texto"><select id="fmtFx" aria-label="Efecto de texto"></select></label>
@@ -425,6 +443,9 @@
 <script src="./js/cadenas.js"></script>
 <script src="./js/estilos-parrafo.js"></script>
 <script src="./js/tiradores.js"></script>
+<script src="./js/hoja.js"></script>
+<script src="./js/parrafo.js"></script>
+<script src="./js/formas.js"></script>
 <script src="./js/tipos.js"></script>
 <script src="./js/zoom.js"></script>
 <script src="./js/actualizar.js"></script>

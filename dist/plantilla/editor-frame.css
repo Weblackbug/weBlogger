@@ -135,8 +135,25 @@ html.wb-linking .pb-frame.pb-text:not([data-story]):hover { outline: 2px solid #
 .pb-frame.pb-img > img { cursor: move !important; }
 .pb-frame.pb-shape[data-shape="line"]::after { content: ""; position: absolute; inset: -7px 0; }
 .pb-frame[data-wb-slot]:empty { display: block; border: 0; min-height: 12mm; }
-.pb-frame[data-wb-slot]:empty::before { content: "Cuadro vacío: escribe o arrastra aquí"; display: block; padding: 6px; }
+.pb-frame[data-wb-slot]:empty::before { content: ""; display: block; }
 
 /* bordes de celda que se arrastran (js/tiradores.js) */
 html.wb-rs-col, html.wb-rs-col * { cursor: col-resize !important; }
 html.wb-rs-row, html.wb-rs-row * { cursor: row-resize !important; }
+
+/* documentos y publicaciones, como en Word y Publisher: sin un recuadro por
+   cada parrafo. Un parrafo vacio conserva su linea, sin texto de muestra. */
+html[data-wb-kind] [contenteditable="true"]:hover,
+html[data-wb-kind] [contenteditable="true"]:focus { box-shadow: none; }
+html[data-wb-kind] [contenteditable="true"]:empty::before { content: "\200b"; opacity: 1; font-style: normal; }
+/* el cuadro donde se escribe se distingue con una sombra suave */
+html[data-wb-kind="publisher"] .pb-frame.pb-text:focus-within { box-shadow: 0 2px 10px #0000002e, 0 0 0 1px #2563eb40; }
+
+/* lo encontrado con el buscador de paginas (js/hoja.js) */
+::highlight(wb-find) { background-color: #fde047; color: inherit; }
+
+/* formas en el editor: el texto de dentro se escribe; el conector, con mano */
+.pb-svgshape .sh-text, .pb-svgshape .sh-text * { user-select: text; }
+.pb-svgshape .sh-text [contenteditable] { cursor: text; }
+.pb-conn path.cn-hit { cursor: move; }
+.pb-conn:hover path.cn-hit { stroke: color-mix(in srgb, #2563eb 25%, transparent); }

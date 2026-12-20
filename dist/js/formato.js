@@ -60,6 +60,7 @@
   }
 
   var F = WB.fmt = {};
+  F.textTarget = function () { return textTarget(); };
 
   F.onSelection = function () {
     var d = doc();
