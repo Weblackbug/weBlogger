@@ -486,11 +486,13 @@
       { icon: 'ic-globe', label: 'Idioma del párrafo', need: 'doc', sub: paraLangItems },
       { icon: 'ic-settings', label: 'Diccionarios…', action: 'spell-dicts', need: 'desk' },
       { sep: true },
-      { group: 'Partir palabras con guion' },
-      { label: 'En columnas y cuadros de texto', action: 'hyphen:auto', check: 'hyphen:auto', need: 'doc' },
-      { label: 'En todo el texto', action: 'hyphen:todo', check: 'hyphen:todo', need: 'doc' },
-      { label: 'Nunca', action: 'hyphen:no', check: 'hyphen:no', need: 'doc' },
-      { label: 'Solo en este párrafo', need: 'text', sub: function () { return [{ label: 'Partir', action: 'hyphen-para:si' }, { label: 'No partir', action: 'hyphen-para:no' }, { label: 'Como el resto', action: 'hyphen-para:' }]; } },
+      { icon: 'ic-divider', label: 'Partir palabras con guion', need: 'doc', sub: function () { return [
+        { label: 'En columnas y cuadros de texto', action: 'hyphen:auto', check: 'hyphen:auto', need: 'doc' },
+        { label: 'En todo el texto', action: 'hyphen:todo', check: 'hyphen:todo', need: 'doc' },
+        { label: 'Nunca', action: 'hyphen:no', check: 'hyphen:no', need: 'doc' },
+        { sep: true },
+        { label: 'Solo en este párrafo', need: 'text', sub: function () { return [{ label: 'Partir', action: 'hyphen-para:si' }, { label: 'No partir', action: 'hyphen-para:no' }, { label: 'Como el resto', action: 'hyphen-para:' }]; } }
+      ]; } },
       { sep: true },
       { icon: 'ic-check', label: 'Normas de edición e imprenta…', action: 'norms' }
     ];

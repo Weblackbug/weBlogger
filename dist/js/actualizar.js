@@ -2,8 +2,8 @@
    weBlogger - actualizaciones.
 
    Al arrancar (una vez al dia, se puede desactivar en Ayuda) y con
-   «Ayuda > Buscar actualizaciones…» se pregunta a GitHub por la ultima
-   version publicada. Si hay una nueva se ensenan sus novedades y, si se
+   «Ayuda > Buscar actualizaciones…» se lee la ultima version publicada en
+   https://www.canalinformatika.es/weblogger/version.json. Si hay una nueva se ensenan sus novedades y, si se
    quiere, se descarga (con su barra de avance y comprobando su huella
    SHA-256), se cierra weBlogger, se instala y se vuelve a abrir.
    La parte que habla con la red y con Windows esta en src-tauri/src/actualizar.rs.
@@ -70,12 +70,12 @@
       notesEl(info.notes),
       h('p', { class: 'pnote', text: info.mode === 'dev'
         ? 'Estás en desarrollo: compila la versión nueva en lugar de instalarla.'
-        : !info.asset ? 'Esta versión no trae el archivo para tu instalación: descárgala desde GitHub.'
+        : !info.asset ? 'Esta versión no trae el archivo para tu instalación: descárgala desde la web.'
         : (info.mode === 'msi' ? 'Se descargará el instalador (' : 'Se descargará el ejecutable portable (') + mb(info.asset.size) + '), se comprobará que es el publicado y weBlogger se reiniciará con la versión nueva.' })
     ]);
     var buttons = [];
     if (!manual) buttons.push({ id: 'skip', label: 'Omitir esta versión' });
-    buttons.push({ id: 'page', label: 'Ver en GitHub' }, { id: 'later', label: 'Más tarde', isCancel: true });
+    buttons.push({ id: 'page', label: 'Ver la web' }, { id: 'later', label: 'Más tarde', isCancel: true });
     if (can) buttons.push({ id: 'go', label: 'Actualizar ahora', variant: 'primary', isDefault: true });
     return WB.dlg.show({ kind: 'info', title: 'Hay una versión nueva: ' + info.title, wide: 560, body: body, buttons: buttons }).then(function (id) {
       if (id === 'skip') { WB.cfg.set(K_SKIP, info.latest); WB.ui.status('no se volverá a avisar de la ' + info.latest); }

@@ -9,6 +9,8 @@ mod captura;
 mod actualizar;
 mod impresora;
 mod idiomas;
+mod subir;
+mod web;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -485,7 +487,7 @@ fn clean_pages(folder: String, keep_sources: u32, keep_root: u32) -> Result<(), 
 /// Lo que weBlogger sabe abrir (js/importar.js).
 const OPEN_EXT: &[&str] = &[
     "weblog", "docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "html", "htm", "xhtml", "md", "markdown",
-    "mdown", "txt", "text", "csv", "log", "pdf", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif",
+    "mdown", "txt", "text", "csv", "log", "pdf", "pub", "doc", "dot", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif",
 ];
 
 fn can_open(path: &str) -> bool {
@@ -506,7 +508,8 @@ async fn pick_open(start: Option<String>) -> Option<String> {
     let mut dlg = rfd::AsyncFileDialog::new()
         .set_title("weBlogger - abrir archivo")
         .add_filter("Todos los que se pueden abrir", OPEN_EXT)
-        .add_filter("Word (.docx)", &["docx", "docm", "dotx", "dotm"])
+        .add_filter("Word (.docx, .doc)", &["docx", "docm", "dotx", "dotm", "doc", "dot"])
+        .add_filter("Publisher (.pub)", &["pub"])
         .add_filter("OpenDocument (.odt)", &["odt", "ott", "fodt"])
         .add_filter("Texto enriquecido (.rtf)", &["rtf"])
         .add_filter("PDF", &["pdf"])
@@ -768,6 +771,8 @@ pub fn run() {
         .manage(AppState {
             dirty: AtomicBool::new(false),
         })
+        // la web abierta en el modo web se sirve como un sitio propio
+        .register_uri_scheme_protocol("wbweb", |ctx, req| web::serve(ctx.app_handle(), req))
         .invoke_handler(tauri::generate_handler![
             captura::fetch_url,
             actualizar::update_check,
@@ -820,6 +825,24 @@ pub fn run() {
             win_minimize,
             win_title,
             splash_step,
+            subir::upload_test,
+            subir::upload_send,
+            subir::upload_cancel,
+            subir::upload_has_password,
+            subir::upload_forget,
+            subir::upload_zip,
+            web::web_open,
+            web::web_close,
+            web::web_files,
+            web::web_mode,
+            web::web_read,
+            web::web_stage,
+            web::web_stage_b64,
+            web::web_remove,
+            web::web_pending,
+            web::web_discard,
+            web::web_save,
+            web::folder_kind,
             splash_done,
             app_exit
         ])

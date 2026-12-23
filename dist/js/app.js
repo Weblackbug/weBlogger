@@ -39,6 +39,8 @@
 
   /** Antes de perder el articulo abierto: guardar, descartar o seguir. */
   function confirmDiscard() {
+    // con una web abierta (modo web) pregunta el modo web, y la cierra
+    if (WB.web && WB.web.active) return WB.web.confirmLeave();
     if (!hasDoc() || !isDirty()) return Promise.resolve(true);
     return WB.dlg.show({
       kind: 'ask',
@@ -132,7 +134,17 @@
     });
   };
 
+  // Antes de abrir una carpeta se mira que hay dentro: un articulo de
+  // weBlogger se abre como articulo; una web cualquiera (sus html, css, js),
+  // en el modo web (js/web.js).
   A.openFolder = function (folder) {
+    return WB.invoke('folder_kind', { folder: folder }).catch(function () { return null; }).then(function (fk) {
+      if (fk && fk.kind === 'web' && WB.web) return WB.web.open(folder);
+      return openArticle(folder);
+    });
+  };
+
+  function openArticle(folder) {
     return confirmDiscard().then(function (ok) {
       if (!ok) return;
       var opt = function (rel) {
@@ -146,7 +158,7 @@
         WB.ui.status('abierto: ' + folder);
       });
     });
-  };
+  }
 
   A.save = function () {
     if (!hasDoc()) return Promise.resolve();
@@ -262,7 +274,7 @@
         h('span', { class: 'chip', text: root }),
         h('button', { type: 'button', class: 'btn', text: 'Cambiar de carpeta…', 'data-action': 'pick-root' }),
         h('button', { type: 'button', class: 'btn btn-primary', text: 'Abrir archivo…', title: 'Word, OpenDocument, RTF, PDF, HTML, Markdown, texto, imágenes o .weblog (Ctrl+O). También puedes soltarlo aquí.', 'data-action': 'open-file' }),
-        h('button', { type: 'button', class: 'btn', text: 'Abrir una carpeta de artículo…', 'data-action': 'open-folder' }),
+        h('button', { type: 'button', class: 'btn', text: 'Abrir carpeta…', title: 'Un artículo de weBlogger, una web cualquiera (HTML, CSS, JavaScript) o una carpeta con documentos', 'data-action': 'open-folder' }),
         h('button', { type: 'button', class: 'btn btn-ghost', text: 'Ver en el explorador', 'data-action': 'reveal-root' })
       ])
     ]));
@@ -411,6 +423,7 @@
       { icon: 'ic-new', label: 'Periódico o revista…', accel: 'Ctrl+Mayús+N', action: 'edition' },
       { icon: 'ic-book', label: 'De un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
       { icon: 'ic-globe', label: 'Blog con plantilla…', action: 'templates' },
+      { icon: 'ic-code', label: 'Sitio web…', action: 'new-web' },
       { sep: true },
       { icon: 'ic-open', label: 'Abrir archivo…', accel: 'Ctrl+O', action: 'open-file' }
     ], document.querySelector('[data-action="new"]'));
@@ -421,13 +434,12 @@
   X['save-as'] = A.saveAs;
   X.close = A.showLibrary;
 
+  // abrir una carpeta: se mira de que se trata (js/web.js decide)
   X['open-folder'] = function () {
     return WB.invoke('pick_folder', { start: root }).then(function (p) {
       if (!p) return;
-      return WB.invoke('path_exists', { path: WB.join(p, 'index.html') }).then(function (yes) {
-        if (!yes) { WB.ui.fail('esa carpeta no tiene un index.html: no es un artículo'); return; }
-        return A.openFolder(p);
-      });
+      if (WB.web) return WB.web.openSmart(p);
+      return A.openFolder(p);
     });
   };
 
@@ -653,13 +665,14 @@
           { icon: 'ic-masthead', label: 'Periódico o revista…', accel: 'Ctrl+Mayús+N', action: 'edition' },
           { icon: 'ic-book', label: 'De un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
           { icon: 'ic-globe', label: 'Blog con plantilla… (' + WB.TEMPLATES.length + ')', action: 'templates' },
+          { icon: 'ic-code', label: 'Sitio web (HTML, CSS y JavaScript)…', action: 'new-web' },
           { sep: true },
           { icon: 'ic-sparkle', label: 'Capturar estilo de página…', action: 'capture' }
         ]; } },
         { icon: 'ic-open', label: 'Abrir', sub: function () { return [
           { icon: 'ic-open', label: 'Abrir archivo… (Word, PDF, RTF, texto…)', accel: 'Ctrl+O', action: 'open-file' },
           { icon: 'ic-book', label: 'Biblioteca', accel: 'Ctrl+Mayús+O', action: 'library' },
-          { icon: 'ic-open', label: 'Abrir una carpeta de artículo…', action: 'open-folder' },
+          { icon: 'ic-open', label: 'Abrir carpeta (artículo, web o documentos)…', action: 'open-folder' },
           { sep: true },
           { icon: 'ic-open', label: 'Abrir la carpeta del artículo', action: 'reveal-doc' },
           { icon: 'ic-settings', label: 'Cambiar la carpeta de la biblioteca…', action: 'pick-root' }
@@ -678,6 +691,10 @@
         { icon: 'ic-eye', label: 'Vista previa', sub: function () { return [
           { icon: 'ic-eye', label: 'Vista previa', accel: 'F5', action: 'preview' },
           { icon: 'ic-globe', label: 'Abrir en el navegador', action: 'browser' }
+        ]; } },
+        { icon: 'ic-upload', label: 'Subir a la web', sub: function () { return [
+          { icon: 'ic-upload', label: 'Subir por FTP o SFTP…', action: 'web-upload' },
+          { icon: 'ic-box', label: 'Preparar un ZIP para subirlo…', action: 'web-zip' }
         ]; } },
         { sep: true },
         { icon: 'ic-exit', label: 'Salir', accel: 'Alt+F4', action: 'exit' }
@@ -746,70 +763,80 @@
         { icon: 'ic-plus', label: 'Página nueva', action: 'page-new' },
         { icon: 'ic-plus', label: 'Página con otro estilo de prensa…', action: 'gallery:page' },
         { icon: 'ic-palette', label: 'Cambiar el estilo de la página…', action: 'gallery:restyle' },
-        { icon: 'ic-check', label: 'Revisar normas de edición e imprenta…', action: 'norms' },
-        { group: 'Tipo de publicación' },
-        { icon: 'ic-globe', label: 'Blog (web, lectura seguida)', action: 'medium:blog', check: 'medium:blog' },
-        { icon: 'ic-masthead', label: 'Periódico o revista (papel)', action: 'medium:periodico', check: 'medium:periodico' },
-        { icon: 'ic-settings', label: 'Configurar página: orientación, márgenes, numeración…', action: 'page-setup' },
-        { icon: 'ic-palette', label: 'Color y tipo de hoja: rayada, cuadriculada…', action: 'sheet-style' },
-        { icon: 'ic-divider', label: 'Insertar salto de página', accel: 'Ctrl+Intro', action: 'page-break' },
-        { icon: 'ic-new', label: 'Tamaño del papel', need: 'paper', sub: function () { return WB.edition.PAPERS.map(function (p) { return { label: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm', action: 'paper:' + p.id, check: 'paper:' + p.id, disabled: WB.pub.medium !== 'periodico' }; }); } },
         { sep: true },
-        { icon: 'ic-up', label: 'Página anterior', accel: 'Ctrl+RePág', action: 'page-prev' },
-        { icon: 'ic-down', label: 'Página siguiente', accel: 'Ctrl+AvPág', action: 'page-next' },
-        { icon: 'ic-trash', label: 'Quitar esta página', action: 'page-del' },
+        { icon: 'ic-cards', label: 'Páginas', sub: function () { return [
+          { icon: 'ic-up', label: 'Página anterior', accel: 'Ctrl+RePág', action: 'page-prev' },
+          { icon: 'ic-down', label: 'Página siguiente', accel: 'Ctrl+AvPág', action: 'page-next' },
+          { sep: true },
+          { icon: 'ic-divider', label: 'Insertar salto de página', accel: 'Ctrl+Intro', action: 'page-break' },
+          { icon: 'ic-trash', label: 'Quitar esta página', action: 'page-del' }
+        ]; } },
+        { icon: 'ic-settings', label: 'Diseño de la página', sub: function () { return [
+          { icon: 'ic-settings', label: 'Configurar página: orientación, márgenes, numeración…', action: 'page-setup' },
+          { icon: 'ic-new', label: 'Tamaño del papel', need: 'paper', sub: function () { return WB.edition.PAPERS.map(function (p) { return { label: p.name + ' · ' + p.mm[0] + '×' + p.mm[1] + ' mm', action: 'paper:' + p.id, check: 'paper:' + p.id, disabled: WB.pub.medium !== 'periodico' }; }); } },
+          { icon: 'ic-palette', label: 'Color y tipo de hoja: rayada, cuadriculada…', action: 'sheet-style' },
+          { icon: 'ic-image', label: 'Fondo de la página…', action: 'backgrounds' },
+          { icon: 'ic-palette', label: 'Paleta de colores', need: 'doc', sub: function () { return Object.keys(WB.PALETTES).map(function (id) { return { label: WB.PALETTES[id].name, action: 'palette:' + id, check: 'pal:' + id }; }); } }
+        ]; } },
+        { icon: 'ic-masthead', label: 'Tipo de publicación', sub: function () { return [
+          { icon: 'ic-globe', label: 'Blog (web, lectura seguida)', action: 'medium:blog', check: 'medium:blog' },
+          { icon: 'ic-masthead', label: 'Periódico o revista (papel)', action: 'medium:periodico', check: 'medium:periodico' }
+        ]; } },
+        { icon: 'ic-globe', label: 'Idioma que escribo', need: 'doc', sub: langItems },
+        { icon: 'ic-eye', label: 'Ver el artículo en', sub: function () { return [
+          { icon: 'ic-sun', label: 'Modo claro', action: 'page-theme:light', check: 'pagetheme:light' },
+          { icon: 'ic-moon', label: 'Modo oscuro', action: 'page-theme:dark', check: 'pagetheme:dark' },
+          { sep: true },
+          { icon: 'ic-monitor', label: 'Ancho de escritorio', action: 'device:0', check: 'device:0' },
+          { icon: 'ic-tablet', label: 'Ancho de tableta', action: 'device:820', check: 'device:820' },
+          { icon: 'ic-phone', label: 'Ancho de móvil', action: 'device:390', check: 'device:390' }
+        ]; } },
         { sep: true },
         { icon: 'ic-settings', label: 'Ajustes de la página', action: 'dock-tab:page' },
         { icon: 'ic-layers', label: 'Esquema', action: 'dock-tab:outline' },
-        { sep: true },
-        { icon: 'ic-image', label: 'Fondo de la página…', action: 'backgrounds' },
-        { icon: 'ic-palette', label: 'Paleta de colores', need: 'doc', sub: function () { return Object.keys(WB.PALETTES).map(function (id) { return { label: WB.PALETTES[id].name, action: 'palette:' + id, check: 'pal:' + id }; }); } },
-        { icon: 'ic-globe', label: 'Idioma que escribo', need: 'doc', sub: langItems },
-        { sep: true },
-        { group: 'Ver el artículo en' },
-        { icon: 'ic-sun', label: 'Modo claro', action: 'page-theme:light', check: 'pagetheme:light' },
-        { icon: 'ic-moon', label: 'Modo oscuro', action: 'page-theme:dark', check: 'pagetheme:dark' },
-        { sep: true },
-        { icon: 'ic-monitor', label: 'Ancho de escritorio', action: 'device:0', check: 'device:0' },
-        { icon: 'ic-tablet', label: 'Ancho de tableta', action: 'device:820', check: 'device:820' },
-        { icon: 'ic-phone', label: 'Ancho de móvil', action: 'device:390', check: 'device:390' }
+        { icon: 'ic-check', label: 'Revisar normas de edición e imprenta…', action: 'norms' }
       ]
     },
     {
       label: 'Ver', items: [
-        { group: 'Tema de la aplicación' },
-        { icon: 'ic-sun', label: 'Claro', action: 'theme-set:light', check: 'theme:light' },
-        { icon: 'ic-moon', label: 'Oscuro', action: 'theme-set:dark', check: 'theme:dark' },
-        { icon: 'ic-palette', label: 'Metal', action: 'theme-set:metal', check: 'theme:metal' },
-        { icon: 'ic-palette', label: 'Azul', action: 'theme-set:blue', check: 'theme:blue' },
-        { icon: 'ic-palette', label: 'Violet', action: 'theme-set:violet', check: 'theme:violet' },
-        { sep: true },
-        { group: 'Zoom de la página' },
-        { icon: 'ic-plus', label: 'Ampliar', accel: 'Ctrl++', action: 'zoom:in', need: 'doc' },
-        { icon: 'ic-minus', label: 'Reducir', accel: 'Ctrl+-', action: 'zoom:out', need: 'doc' },
-        { icon: 'ic-search', label: 'Tamaño real (100 %)', accel: 'Ctrl+0', action: 'zoom:100', check: 'zoom:100', need: 'doc' },
-        { icon: 'ic-monitor', label: 'Ajustar al ancho', action: 'zoom:width', need: 'doc' },
-        { icon: 'ic-new', label: 'Página entera', action: 'zoom:page', need: 'doc' },
+        { icon: 'ic-palette', label: 'Tema de la aplicación', sub: function () { return [
+          { icon: 'ic-sun', label: 'Claro', action: 'theme-set:light', check: 'theme:light' },
+          { icon: 'ic-moon', label: 'Oscuro', action: 'theme-set:dark', check: 'theme:dark' },
+          { icon: 'ic-palette', label: 'Metal', action: 'theme-set:metal', check: 'theme:metal' },
+          { icon: 'ic-palette', label: 'Azul', action: 'theme-set:blue', check: 'theme:blue' },
+          { icon: 'ic-palette', label: 'Violet', action: 'theme-set:violet', check: 'theme:violet' }
+        ]; } },
+        { icon: 'ic-search', label: 'Zoom de la página', need: 'doc', sub: function () { return [
+          { icon: 'ic-plus', label: 'Ampliar', accel: 'Ctrl++', action: 'zoom:in', need: 'doc' },
+          { icon: 'ic-minus', label: 'Reducir', accel: 'Ctrl+-', action: 'zoom:out', need: 'doc' },
+          { icon: 'ic-search', label: 'Tamaño real (100 %)', accel: 'Ctrl+0', action: 'zoom:100', check: 'zoom:100', need: 'doc' },
+          { sep: true },
+          { icon: 'ic-monitor', label: 'Ajustar al ancho', action: 'zoom:width', need: 'doc' },
+          { icon: 'ic-new', label: 'Página entera', action: 'zoom:page', need: 'doc' }
+        ]; } },
+        { icon: 'ic-cards', label: 'Reglas y guías', sub: function () { return [
+          { label: 'Reglas', action: 'rulers', check: 'rulers' },
+          { label: 'Guías', action: 'guides', check: 'guides', need: 'pub' },
+          { label: 'Imán: pegar a guías y marcos', action: 'snap', check: 'snap' },
+          { sep: true },
+          { icon: 'ic-cards', label: 'Guías de columnas y filas…', action: 'guides-grid', need: 'pub' },
+          { icon: 'ic-trash', label: 'Quitar todas las guías', action: 'guides-clear', need: 'pub' }
+        ]; } },
         { sep: true },
         { icon: 'ic-cards', label: 'Panel de páginas (a la izquierda)', action: 'page-nav', check: 'pagenav', need: 'doc' },
-        { group: 'Reglas y guías' },
-        { label: 'Reglas', action: 'rulers', check: 'rulers' },
-        { label: 'Guías', action: 'guides', check: 'guides', need: 'pub' },
-        { label: 'Imán: pegar a guías y marcos', action: 'snap', check: 'snap' },
-        { icon: 'ic-cards', label: 'Guías de columnas y filas…', action: 'guides-grid', need: 'pub' },
-        { icon: 'ic-trash', label: 'Quitar todas las guías', action: 'guides-clear', need: 'pub' },
-        { sep: true },
-        { group: 'Panel' },
-        { icon: 'ic-dock-left', label: 'A la izquierda', action: 'dock-set:left', check: 'dock:left' },
-        { icon: 'ic-dock-right', label: 'A la derecha', action: 'dock-set:right', check: 'dock:right' },
-        { icon: 'ic-dock-top', label: 'Arriba', action: 'dock-set:top', check: 'dock:top' },
-        { icon: 'ic-dock-bottom', label: 'Abajo', action: 'dock-set:bottom', check: 'dock:bottom' },
         { label: 'Mostrar el panel', accel: 'F9', action: 'dock-toggle', check: 'dockopen' },
+        { icon: 'ic-dock-right', label: 'Sitio del panel', sub: function () { return [
+          { icon: 'ic-dock-left', label: 'A la izquierda', action: 'dock-set:left', check: 'dock:left' },
+          { icon: 'ic-dock-right', label: 'A la derecha', action: 'dock-set:right', check: 'dock:right' },
+          { icon: 'ic-dock-top', label: 'Arriba', action: 'dock-set:top', check: 'dock:top' },
+          { icon: 'ic-dock-bottom', label: 'Abajo', action: 'dock-set:bottom', check: 'dock:bottom' }
+        ]; } },
         { sep: true },
-        { group: 'Ventana' },
         { icon: 'ic-window', label: 'Pantalla completa', accel: 'F11', action: 'fullscreen' },
-        { icon: 'ic-maximize', label: 'Maximizar / restaurar', action: 'win-toggle' },
-        { icon: 'ic-minimize', label: 'Minimizar', action: 'win-minimize' }
+        { icon: 'ic-maximize', label: 'Ventana', sub: function () { return [
+          { icon: 'ic-maximize', label: 'Maximizar / restaurar', action: 'win-toggle' },
+          { icon: 'ic-minimize', label: 'Minimizar', action: 'win-minimize' }
+        ]; } }
       ]
     },
     {

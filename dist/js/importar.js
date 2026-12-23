@@ -36,7 +36,9 @@
     html: 'html', htm: 'html', xhtml: 'html',
     md: 'md', markdown: 'md', mdown: 'md',
     txt: 'txt', text: 'txt', csv: 'txt', log: 'txt', ini: 'txt',
-    pdf: 'pdf'
+    pdf: 'pdf',
+    doc: 'doc', dot: 'doc',
+    pub: 'pub'
   };
   Object.keys(IMG_EXT).forEach(function (k) { KINDS[k] = 'img'; });
 
@@ -44,6 +46,32 @@
   function stemOf(name) { return String(name || '').replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, ''); }
   function dirOf(path) { var i = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')); return i > 0 ? path.slice(0, i) : ''; }
   function kindOf(name) { return KINDS[extOf(name)] || ''; }
+
+  /** De que se trata de verdad, mirando los primeros bytes (y no solo la
+      extension): un .doc que en realidad es un .docx, un archivo sin
+      extension, un Publisher, una web guardada como .txt... */
+  function sniff(b, name) {
+    var ext = kindOf(name);
+    if (!b || !b.length) return ext;
+    var at = function (i, s) { for (var k = 0; k < s.length; k++) if (b[i + k] !== s.charCodeAt(k)) return false; return true; };
+    if (WB.ole && WB.ole.isOle(b)) return WB.ole.kind(b) || ext;
+    if (at(0, 'PK\x03\x04')) {
+      var head = new TextDecoder('latin1').decode(b.subarray(0, Math.min(b.length, 65536)));
+      if (/mimetypeapplication\/vnd\.oasis\.opendocument\.text/.test(head)) return 'odt';
+      if (/word\/document\.xml|\[Content_Types\]\.xml/.test(head) && ext !== 'odt') return ext === 'docx' ? 'docx' : (/word\//.test(head) ? 'docx' : ext);
+      return ext;
+    }
+    if (at(0, '%PDF')) return 'pdf';
+    if (at(0, '{\\rtf')) return 'rtf';
+    if (at(0, '\x89PNG') || at(0, 'GIF8') || (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) || (at(0, 'RIFF') && at(8, 'WEBP'))) return 'img';
+    if (ext) return ext;
+    // sin extension conocida: texto, html o markdown por lo que contiene
+    var t = new TextDecoder('utf-8').decode(b.subarray(0, Math.min(b.length, 4096)));
+    if (/\uFFFD/.test(t) && /[\x00-\x08]/.test(t)) return '';
+    if (/<!doctype html|<html[\s>]/i.test(t)) return 'html';
+    if (/^#{1,6} \S/m.test(t) && /\n\n/.test(t)) return 'md';
+    return 'txt';
+  }
 
   function b64ToBytes(b64) {
     var bin = atob(b64), out = new Uint8Array(bin.length);
@@ -894,6 +922,35 @@
     });
   }
 
+  /* ============================================ Word 97-2003 y Publisher === */
+
+  function wordOld(bytes) {
+    var paras = WB.ole.docText(bytes);
+    var out = [], blank = 0;
+    paras.forEach(function (p) {
+      if (!p.trim()) { if (++blank === 1) out.push('<p></p>'); return; }
+      blank = 0;
+      out.push('<p>' + p.split('\t').map(textHtml).join(' ').split('\n').join('<br>') + '</p>');
+    });
+    return Promise.resolve({ kind: 'documento', imgs: new Images(), html: out.join('') || '<p></p>' });
+  }
+
+  // De un .pub solo se recupera el texto: va en cuadros de texto, en hojas A4,
+  // para recolocarlo como se quiera.
+  var PUB_SHEET = 2600;
+  function publisherText(bytes, src) {
+    var paras = WB.ole.pubText(bytes);
+    if (!paras.length) throw new Error('no se ha encontrado texto en el archivo de Publisher');
+    var sheets = [], cur = [], size = 0;
+    paras.forEach(function (p) {
+      cur.push(p ? '<p>' + textHtml(p).split('\n').join('<br>') + '</p>' : '<p></p>');
+      size += p.length + 40;
+      if (size > PUB_SHEET) { sheets.push(cur.join('')); cur = []; size = 0; }
+    });
+    if (cur.length) sheets.push(cur.join(''));
+    return Promise.resolve({ kind: 'publisher', imgs: new Images(), sheets: sheets, title: stemOf(src.name), fromPub: true });
+  }
+
   /* ========================================================== el papel === */
 
   /** El papel de la lista mas parecido a unas medidas en mm. */
@@ -913,8 +970,10 @@
 
   /** Lee y convierte. src: { name, path?, bytes, fetchRel? } */
   function convert(src) {
-    var k = kindOf(src.name);
+    var k = src.kind || sniff(src.bytes, src.name);
     switch (k) {
+      case 'doc': return wordOld(src.bytes);
+      case 'pub': return publisherText(src.bytes, src);
       case 'docx': return docx(src.bytes);
       case 'odt': return odt(src.bytes, false);
       case 'fodt': return odt(src.bytes, true);
@@ -924,6 +983,8 @@
       case 'txt': return plain(src.bytes);
       case 'img': return image(src.bytes, src);
       case 'pdf': return pdf(src);
+      case 'xls': return Promise.reject(new Error('es una hoja de cálculo de Excel: weBlogger no abre hojas de cálculo'));
+      case 'ppt': return Promise.reject(new Error('es una presentación de PowerPoint: weBlogger no abre presentaciones'));
     }
     return Promise.reject(new Error('weBlogger no sabe abrir archivos .' + extOf(src.name)));
   }
@@ -944,7 +1005,14 @@
   function finish(src, r) {
     var title = (r.title && r.title.length < 90 ? r.title : '') || stemOf(src.name);
     var fit = paperFor(r.page), o = { title: title, paper: fit.paper, orient: fit.orient, typeName: 'importado' };
-    if (r.kind === 'publisher') {
+    if (r.kind === 'publisher' && r.sheets) {
+      o.build = function (name, ctx) {
+        return r.sheets.map(function (html) {
+          return ctx.sheet('<div class="pb-frame pb-text" data-wb-slot style="left:15mm;top:15mm;width:' + Math.max(40, ctx.w - 30) + 'mm">' + html + '</div>');
+        });
+      };
+      o.pageNames = r.sheets.map(function (_, i) { return 'Página ' + (i + 1); });
+    } else if (r.kind === 'publisher') {
       o.margin = 0;
       o.build = function (name, ctx) {
         return r.pages.map(function (id) {
@@ -964,46 +1032,75 @@
         if (first) { E.select(first); }
       }
       WB.ui.markDirty(true);
-      var what = { docx: 'Word', odt: 'OpenDocument', fodt: 'OpenDocument', rtf: 'RTF', html: 'página web', md: 'Markdown', txt: 'texto', img: 'imagen', pdf: 'PDF' }[kindOf(src.name)];
-      WB.ui.status('abierto ' + src.name + ' (' + what + ')' + (r.kind === 'publisher' ? ' · cada página del PDF es una hoja; el texto se ve pero no se puede cambiar' : '') +
+      var what = { doc: 'Word 97-2003', pub: 'Publisher', docx: 'Word', odt: 'OpenDocument', fodt: 'OpenDocument', rtf: 'RTF', html: 'página web', md: 'Markdown', txt: 'texto', img: 'imagen', pdf: 'PDF' }[src.kind || kindOf(src.name)] || 'documento';
+      WB.ui.status('abierto ' + src.name + ' (' + what + ')' + (r.fromPub ? ' · de Publisher se recupera el texto, en cuadros que se pueden mover; la maqueta y las imágenes no' : r.kind === 'publisher' ? ' · cada página del PDF es una hoja; el texto se ve pero no se puede cambiar' : '') +
         (r.more > 0 ? ' · solo las ' + r.pages.length + ' primeras páginas' : '') + ' · se guardará en ' + D.s.path);
     });
   }
 
-  /** Abre un archivo del disco (desde el dialogo o el explorador). */
+  /** Abre un archivo del disco (desde el dialogo o el explorador). Antes se
+      mira de que se trata por dentro, no solo por la extension. */
   function openPath(path) {
-    var name = path.replace(/^.*[\\/]/, ''), k = kindOf(name);
-    if (!k) return Promise.reject(new Error('weBlogger no sabe abrir archivos .' + extOf(name)));
-    if (k === 'weblog') return A.openFolder(path);
+    var name = path.replace(/^.*[\\/]/, ''), k0 = kindOf(name);
+    if (k0 === 'weblog') return A.openFolder(path);
     var dir = dirOf(path);
-    // un articulo de weBlogger (su index.html) se abre como articulo
-    var isArticle = k === 'html' && /^index\.html?$/i.test(name)
-      ? WB.invoke('path_exists', { path: WB.join(dir, 'css', 'estilos.css') }).catch(function () { return false; })
-      : Promise.resolve(false);
-    return isArticle.then(function (yes) {
-      if (yes) return A.openFolder(dir);
-      var read = k === 'pdf' ? Promise.resolve(new Uint8Array(0)) : WB.invoke('read_b64', { path: path }).then(b64ToBytes);
-      return read.then(function (bytes) {
-        return convert({
-          name: name, path: path, bytes: bytes,
-          fetchRel: function (rel) {
-            if (/^[a-z]+:/i.test(rel) && !/^[a-z]:[\\/]/i.test(rel)) return Promise.resolve(null);
-            var p = /^([a-z]:)?[\\/]/i.test(rel) ? rel : WB.join(dir, decodeURIComponent(rel));
-            return WB.invoke('read_b64', { path: p }).then(b64ToBytes, function () { return null; });
-          }
+    return WB.invoke('read_b64', { path: path }).then(b64ToBytes).then(function (bytes) {
+      var k = sniff(bytes, name);
+      if (!k) throw new Error('weBlogger no reconoce el archivo «' + name + '»');
+      if (k !== 'html') return openConverted(name, path, dir, bytes, k);
+      // una pagina html: ¿es un articulo de weBlogger, o parte de una web?
+      var text = decodeText(bytes.subarray(0, Math.min(bytes.length, 262144)));
+      if (/^index\.html?$/i.test(name) && /data-wb-key/.test(text.slice(0, 4096))) return A.openFolder(dir);
+      if (WB.web && hasLocalAssets(text)) {
+        return WB.dlg.show({
+          kind: 'ask',
+          title: 'Una página de una web',
+          message: '«' + name + '» usa sus propias hojas de estilo, scripts o imágenes de la carpeta: es parte de una web. ¿Cómo la abro?',
+          buttons: [
+            { id: 'cancel', label: 'Cancelar', isCancel: true },
+            { id: 'doc', label: 'Solo el texto, como documento' },
+            { id: 'web', label: 'La web entera, para editarla', variant: 'primary', isDefault: true }
+          ]
+        }).then(function (id) {
+          if (id === 'web') return WB.web.open(dir, name);
+          if (id === 'doc') return openConverted(name, path, dir, bytes, k);
         });
-      }).then(function (r) { return finish({ name: name, path: path }, r); });
+      }
+      return openConverted(name, path, dir, bytes, k);
     });
+  }
+
+  /** ¿Enlaza archivos de su carpeta? (css, js, imagenes con ruta relativa) */
+  function hasLocalAssets(text) {
+    var rel = /^(?![a-z][a-z0-9+.-]*:|\/\/|#|data:)/i;
+    var re = /<(?:link[^>]+href|script[^>]+src|img[^>]+src)\s*=\s*["']([^"']+)["']/gi, m, n = 0;
+    while ((m = re.exec(text)) && n < 400) {
+      n++;
+      if (rel.test(m[1].trim())) return true;
+    }
+    return false;
+  }
+
+  function openConverted(name, path, dir, bytes, k) {
+    return convert({
+      name: name, path: path, bytes: bytes, kind: k,
+      fetchRel: function (rel) {
+        if (/^[a-z]+:/i.test(rel) && !/^[a-z]:[\\/]/i.test(rel)) return Promise.resolve(null);
+        var p = /^([a-z]:)?[\\/]/i.test(rel) ? rel : WB.join(dir, decodeURIComponent(rel));
+        return WB.invoke('read_b64', { path: p }).then(b64ToBytes, function () { return null; });
+      }
+    }).then(function (r) { return finish({ name: name, path: path, kind: k }, r); });
   }
 
   /** Abre un archivo soltado en la ventana (sin ruta). */
   function openFile(file) {
-    var k = kindOf(file.name);
-    if (!k) return Promise.reject(new Error('weBlogger no sabe abrir archivos .' + extOf(file.name)));
-    if (k === 'weblog' || k === 'pdf') return Promise.reject(new Error('los archivos .' + extOf(file.name) + ' se abren con Archivo > Abrir > Abrir archivo… (Ctrl+O)'));
+    if (kindOf(file.name) === 'weblog') return Promise.reject(new Error('los archivos .weblog se abren con Archivo > Abrir > Abrir archivo… (Ctrl+O)'));
     return file.arrayBuffer().then(function (b) {
-      return convert({ name: file.name, bytes: new Uint8Array(b) });
-    }).then(function (r) { return finish({ name: file.name }, r); });
+      var bytes = new Uint8Array(b), k = sniff(bytes, file.name);
+      if (!k) throw new Error('weBlogger no reconoce el archivo «' + file.name + '»');
+      if (k === 'pdf') throw new Error('un PDF se abre con Archivo > Abrir > Abrir archivo… (Ctrl+O)');
+      return convert({ name: file.name, bytes: bytes, kind: k }).then(function (r) { return finish({ name: file.name, kind: k }, r); });
+    });
   }
 
   /* ======================================================== acciones === */
@@ -1035,5 +1132,5 @@
     openFile(f).catch(WB.ui.fail);
   });
 
-  WB.importer = { openPath: openPath, openFile: openFile, convert: convert, kindOf: kindOf, KINDS: KINDS, unzip: unzip };
+  WB.importer = { openPath: openPath, openFile: openFile, convert: convert, kindOf: kindOf, sniff: sniff, KINDS: KINDS, unzip: unzip };
 })();

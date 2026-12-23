@@ -1,6 +1,6 @@
 [package]
 name = "weblogger"
-version = "1.3.10"
+version = "1.4.0"
 description = "weBlogger - editor de articulos de blog sobre el entorno n.k-7"
 authors = ["Weblackbug"]
 edition = "2021"
@@ -25,6 +25,15 @@ jpeg-decoder = { version = "0.3.2", default-features = false }
 ureq = "2"
 sha2 = "0.10"
 spellbook = "0.4.2"
+# subir la web (src/subir.rs): FTP/FTPS, SFTP, contrasenas en Windows y ZIP
+suppaftp = { version = "6.2", features = ["rustls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1"
+russh = { version = "0.54", default-features = false, features = ["ring", "flate2", "rsa"] }
+russh-sftp = "4"
+tokio = { version = "1", features = ["time", "fs", "io-util", "net"] }
+keyring = { version = "3.6", features = ["windows-native"] }
+zip = { version = "4.2", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Foundation", "Data_Pdf", "Storage", "Storage_Streams", "Graphics_Imaging", "Win32_System_WinRT"] }

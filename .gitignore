@@ -9,3 +9,7 @@ Setup.cfg
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# huellas SSH de los servidores SFTP (se crean al subir)
+weblogger-sftp-hosts.json
+publicar/

@@ -5,25 +5,54 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.10/weBlogger_1.3.10_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.10/weBlogger_1.3.10_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.4.0/weBlogger_1.4.0_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.4.0/weBlogger_1.4.0_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
-Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
+Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases). Descarga y actualizaciones: [canalinformatika.es/weblogger](https://www.canalinformatika.es/weblogger/).
 
 ### Actualizaciones
 
 Desde la 1.3.4 weBlogger se actualiza solo. Al arrancar (una vez al día) y con
-*Ayuda → Buscar actualizaciones…* pregunta a GitHub por la última versión; si
-hay una nueva enseña sus novedades y, con *Actualizar ahora*, descarga el
+*Ayuda → Buscar actualizaciones…* lee la última versión publicada en
+`https://www.canalinformatika.es/weblogger/version.json`; si hay una nueva
+enseña sus novedades y, con *Actualizar ahora*, descarga de esa carpeta el
 instalador (o el ejecutable portable si se usa suelto), comprueba que su
-huella SHA-256 es la publicada, cierra weBlogger, lo instala y lo vuelve a
-abrir. *Omitir esta versión* deja de avisar de esa versión, y
+tamaño y su huella SHA-256 son los publicados, cierra weBlogger, lo instala y
+lo vuelve a abrir. *Omitir esta versión* deja de avisar de esa versión, y
 *Ayuda → Buscar actualizaciones al arrancar* lo desactiva.
 
-Para publicar una versión que el actualizador encuentre: etiqueta `vX.Y.Z` en
-una release de GitHub con los archivos `weBlogger_X.Y.Z_x64_es-ES.msi` y
-`weBlogger_X.Y.Z_x64_portable.exe`; las notas de la release son las novedades
-que se enseñan.
+Para publicar una versión:
+
+1. Subir el número en `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`.
+2. Compilar: `cargo tauri build` (dentro de `src-tauri`).
+3. Escribir las novedades en un archivo (una por línea, con `- ` delante) y
+   preparar la carpeta:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File herramientas\publicar-actualizacion.ps1 -NotasArchivo notas.md
+   ```
+
+   Deja en `publicar\weblogger\` el `version.json`, el `.msi`, el
+   `_portable.exe` y una página `index.html` de descarga.
+4. Subir el contenido de esa carpeta a `/weblogger/` de la web (por FTP, o con
+   el propio weBlogger: *Archivo → Abrir carpeta* y *Subir…*). Hasta que se sube
+   el `version.json` nuevo nadie ve la versión.
+
+El `version.json`:
+
+```json
+{
+  "version": "1.4.0",
+  "titulo": "weBlogger 1.4.0",
+  "fecha": "2026-12-23",
+  "notas": "- Novedad uno\n- Novedad dos",
+  "msi":      { "archivo": "weBlogger_1.4.0_x64_es-ES.msi",    "tamano": 5795840, "sha256": "…" },
+  "portable": { "archivo": "weBlogger_1.4.0_x64_portable.exe", "tamano": 9104896, "sha256": "…" }
+}
+```
+
+Sin `sha256` no se instala nada, y solo se descarga lo que está dentro de esa
+carpeta de la web.
 
 Cada artículo es **una carpeta** lista para publicar:
 
@@ -123,19 +152,76 @@ a weBlogger: doble clic en el Explorador y se abren.
 el archivo en la ventana. El archivo se convierte en un documento nuevo que se
 guarda como `.weblog` en la biblioteca; el original no se toca.
 
+Antes de abrirlo se mira **de qué se trata por dentro**, no solo por la
+extensión: un `.doc` que en realidad es un `.docx`, un archivo sin extensión,
+un Publisher, una web guardada como `.txt`... Las hojas de Excel y las
+presentaciones de PowerPoint se reconocen y se avisa de que no se abren.
+
 | Formato | Qué se conserva |
 |---|---|
 | Word `.docx` (y `.docm`, `.dotx`) | títulos, párrafos, negrita, cursiva, subrayado, tachado, listas, tablas, enlaces, imágenes, alineación, saltos de página y tamaño del papel |
+| Word 97-2003 `.doc` | el texto, párrafo a párrafo (sin formato ni imágenes) |
+| Publisher `.pub` | el texto de todos los cuadros, en cuadros de texto que se pueden mover, en hojas A4; la maqueta y las imágenes de Publisher están en un formato cerrado y no se recuperan (para tenerlas, exportar antes a PDF desde Publisher) |
 | OpenDocument `.odt` (LibreOffice) | lo mismo |
 | Texto enriquecido `.rtf` (WordPad) | párrafos, formato, alineación, tablas e imágenes PNG y JPEG |
-| Página web `.html` | el texto con su estructura y sus imágenes, sin scripts ni estilos (el `index.html` de un artículo de weBlogger se abre como artículo) |
+| Página web `.html` | si usa sus propias hojas de estilo, scripts o imágenes, pregunta si abrir **la web entera** (en el modo web) o solo el texto como documento; el `index.html` de un artículo de weBlogger se abre como artículo |
 | Markdown `.md` | títulos, listas, citas, código, tablas, enlaces e imágenes |
 | Texto `.txt` | cada línea, un párrafo |
 | Imágenes | un documento con la imagen |
 | PDF | una publicación con cada página como una hoja; el texto se ve pero no se puede cambiar |
 
-Los `.doc` de Word 97-2003 no se pueden abrir: hay que guardarlos antes como
-`.docx` en Word o LibreOffice. Las imágenes EMF y WMF de Word no se ven.
+Los `.doc` protegidos con contraseña o de Word 6 y anteriores no se abren. Las
+imágenes EMF y WMF de Word no se ven.
+
+## Abrir una carpeta: artículo, web o documentos
+
+*Archivo → Abrir → Abrir carpeta…* mira qué hay dentro:
+
+- **un artículo de weBlogger** se abre como siempre;
+- **una web cualquiera** (sus `.html`, `.css`, `.js`, imágenes, fuentes) se abre en el **modo web**;
+- **una carpeta con documentos** (Word, Publisher, PDF, texto...) deja elegir cuál abrir;
+- **una carpeta vacía** ofrece empezar ahí una web nueva.
+
+## Modo web
+
+La web se abre tal cual, con sus estilos y sus scripts, servida desde la propia
+aplicación (`src-tauri/src/web.rs`). A la izquierda sus páginas y todos sus
+archivos; en el centro la página; a la derecha lo seleccionado. Tres modos:
+
+- **Editar**: se escribe directamente en la página; un clic selecciona un
+  elemento (padre, subir, bajar, duplicar, eliminar, negrita, títulos, enlaces,
+  imagen...). Ctrl+clic en un enlace abre esa página. Los scripts de la web no
+  corren mientras se edita, para que lo que se guarda sea el HTML tal cual y no
+  lo que los scripts hubieran cambiado.
+- **Vista viva**: la web funciona como en el navegador, con sus scripts.
+- **Código**: el texto de cualquier archivo (html, css, js...) al lado de la
+  página, con colores de sintaxis como en un editor de programación (HTML,
+  CSS y JavaScript, también el CSS y el JS que van dentro del HTML);
+  *Aplicar* (`Ctrl+Intro`) lo enseña al momento.
+
+Con **Insertar** se añaden bloques listos (portada, columnas, tarjetas, cifras,
+cita, galería, preguntas, formulario, vídeo, pie, imagen...) y con **Efecto…**
+cientos de animaciones CSS: aparecer, deslizar, zoom, giros 3D, rebotes,
+latidos, bucles, al pasar el ratón, al hacer scroll, textos y fondos animados.
+Sus estilos van en `wb-bloques.css`, `wb-efectos.css` y `wb-efectos.js`, que se
+copian a la web al guardar, todos con clases `wbw-` y `wbfx-` para no pisar los
+de la web. *Archivo → Nuevo → Sitio web…* crea una web desde cero.
+
+Los cambios se quedan en memoria hasta **Guardar** (`Ctrl+S`), que escribe en
+la misma carpeta. Antes del primer guardado se hace una **copia de seguridad**
+de la carpeta entera al lado (`nombre-copia-AAAAMMDD-HHMMSS`).
+
+### Subir la web
+
+*Archivo → Subir a la web* (o *Subir…* en el modo web) sube la carpeta por
+**FTP**, **FTPS** o **SFTP** a la carpeta del servidor que se diga, con una
+barra de progreso y un botón para pararla. *Probar conexión* comprueba los
+datos antes. La contraseña, si se pide recordarla, se guarda en el
+Administrador de credenciales de Windows, nunca en un archivo. Las huellas de
+los servidores SFTP se guardan la primera vez (`weblogger-sftp-hosts.json`) y,
+si cambian, se avisa y no se sube. *Preparar un ZIP* deja la web en un `.zip`
+para subirla a mano. No se suben las copias de seguridad ni las carpetas
+ocultas (`.git`...). También sirve para subir un artículo de blog guardado.
 
 ## Documentos y publicaciones
 
@@ -486,6 +572,10 @@ weBlogger/
 │  ├─ plantilla/estilos.css     hoja de estilos que lleva cada artículo
 │  ├─ plantilla/app.js          JavaScript que lleva cada artículo
 │  ├─ plantilla/editor-frame.css  solo dentro del editor, no se exporta
+│  ├─ web/wb-marco.js           va dentro de la web que se edita y habla con la aplicación
+│  ├─ web/wb-bloques.css        estilos de los bloques que se insertan en una web
+│  ├─ web/wb-efectos.css .js    los efectos (se copian a la web que los usa)
+│  ├─ arranque.html             ventana de arranque con la barra de carga
 │  └─ js/
 │     ├─ env.js                 puente con Rust y Setup.cfg
 │     ├─ dialogs.js  ui.js      diálogos, menús, dock, tema (n.k-7)
@@ -514,10 +604,18 @@ weBlogger/
 │     ├─ formas.js              formas, diagramas de flujo y conectores
 │     ├─ imprimir.js            cuadro de impresión: impresora, perfiles, papel, tinta, vista previa
 │     ├─ paneles.js             elementos, propiedades, página, esquema
+│     ├─ importar.js            abrir Word, ODT, RTF, PDF, HTML, Markdown, texto e imágenes (mira de qué se trata por dentro)
+│     ├─ ole.js                 Word 97-2003 (.doc) y Publisher (.pub): su texto
+│     ├─ web.js                 modo web: abrir y editar una web cualquiera, bloques, guardar con copia
+│     ├─ resaltado.js           colores de sintaxis del editor de código (HTML, CSS, JS)
+│     ├─ efectos-web.js         catálogo y selector de los efectos CSS para webs
+│     ├─ subir.js               subir la web por FTP, FTPS o SFTP, o en un ZIP
 │     └─ app.js                 biblioteca, archivo, vista previa, menús
 ├─ src-tauri/src/idiomas.rs     diccionarios (descarga, comprobar, sugerir) y guiones del PDF
 ├─ src-tauri/src/impresora.rs   driver de la impresora (papeles, tipos, ajustes) e impresión del PDF
-└─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventana
+├─ src-tauri/src/web.rs         modo web: sirve la web abierta, cambios sin guardar y copia de seguridad
+├─ src-tauri/src/subir.rs       subir por FTP, FTPS y SFTP, contraseñas en Windows, ZIP
+└─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventanas
 ```
 
 ### Cómo añadir cosas

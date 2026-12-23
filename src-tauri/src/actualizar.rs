@@ -1,11 +1,21 @@
-//! Actualizaciones de weBlogger desde las versiones publicadas en GitHub.
+//! Actualizaciones de weBlogger desde la web propia:
+//! https://www.canalinformatika.es/weblogger/
 //!
-//! 1. `update_check` pregunta a la API de GitHub cual es la ultima version y
-//!    elige el archivo que toca: el instalador `.msi` si weBlogger esta
-//!    instalado, o el `.exe` portable si se usa suelto.
+//! En esa carpeta hay un `version.json` (lo hace `herramientas/publicar-actualizacion.ps1`)
+//! con la ultima version, sus novedades y los dos archivos, cada uno con su
+//! tamano y su huella SHA-256:
+//!
+//! ```json
+//! { "version": "1.4.0", "fecha": "2026-12-23", "notas": "- Novedad...",
+//!   "msi":      { "archivo": "weBlogger_1.4.0_x64_es-ES.msi",      "tamano": 5795840, "sha256": "..." },
+//!   "portable": { "archivo": "weBlogger_1.4.0_x64_portable.exe",   "tamano": 9104896, "sha256": "..." } }
+//! ```
+//!
+//! 1. `update_check` lee ese json y elige el archivo que toca: el instalador
+//!    `.msi` si weBlogger esta instalado, o el `.exe` portable si se usa suelto.
 //! 2. `update_download` lo baja a la carpeta temporal avisando del avance
-//!    (`wb-update-progress`) y comprueba su huella SHA-256 con la que publica
-//!    GitHub. Solo se aceptan descargas de las versiones de este repositorio.
+//!    (`wb-update-progress`) y comprueba su tamano y su huella SHA-256 con las
+//!    del json; sin huella no se instala. Solo se descarga de esa carpeta.
 //! 3. `update_apply` deja un pequeño script que espera a que weBlogger se
 //!    cierre, instala (o sustituye el ejecutable) y lo vuelve a abrir; y cierra.
 
@@ -19,8 +29,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use tauri::Emitter;
 
-const API: &str = "https://api.github.com/repos/Weblackbug/weBlogger/releases/latest";
-const DOWNLOADS: &str = "https://github.com/Weblackbug/weBlogger/releases/download/";
+/// La carpeta de la web con las versiones. Todo lo que se descarga sale de aqui.
+const BASE: &str = "https://www.canalinformatika.es/weblogger/";
+const MANIFEST: &str = "version.json";
 const EV_PROGRESS: &str = "wb-update-progress";
 
 static CANCEL: AtomicBool = AtomicBool::new(false);
@@ -77,27 +88,42 @@ fn install_mode() -> &'static str {
 
 /* --------------------------------------------------------------- buscar -- */
 
+/// Un archivo de la version en el json.
 #[derive(Deserialize)]
-struct GhAsset {
-    name: String,
-    browser_download_url: String,
-    size: u64,
+struct WebFile {
+    #[serde(alias = "file")]
+    archivo: String,
+    #[serde(default, alias = "size")]
+    tamano: u64,
     #[serde(default)]
-    digest: Option<String>,
+    sha256: Option<String>,
 }
 
+/// version.json
 #[derive(Deserialize)]
-struct GhRelease {
-    tag_name: String,
+struct WebRelease {
+    version: String,
+    #[serde(default, alias = "title")]
+    titulo: Option<String>,
+    #[serde(default, alias = "notes")]
+    notas: Option<String>,
+    #[serde(default, alias = "date")]
+    fecha: Option<String>,
     #[serde(default)]
-    name: Option<String>,
+    msi: Option<WebFile>,
     #[serde(default)]
-    body: Option<String>,
-    html_url: String,
-    #[serde(default)]
-    published_at: Option<String>,
-    #[serde(default)]
-    assets: Vec<GhAsset>,
+    portable: Option<WebFile>,
+}
+
+/// Direccion completa de un archivo de la carpeta; None si se sale de ella.
+fn file_url(name: &str) -> Option<String> {
+    let n = name.trim();
+    let url = if n.starts_with("https://") { n.to_string() } else { format!("{BASE}{}", n.trim_start_matches('/')) };
+    if url.starts_with(BASE) && !url[BASE.len()..].contains("..") && !url[BASE.len()..].is_empty() {
+        Some(url)
+    } else {
+        None
+    }
 }
 
 #[derive(Serialize)]
@@ -132,45 +158,51 @@ pub async fn update_check(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
 }
 
 fn check(current: String) -> Result<UpdateInfo, String> {
+    // la hora en la direccion para que ningun cache de por medio de un json viejo
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     let resp = match agent(20)
-        .get(API)
-        .set("Accept", "application/vnd.github+json")
+        .get(&format!("{BASE}{MANIFEST}?t={stamp}"))
+        .set("Cache-Control", "no-cache")
         .call()
     {
         Ok(r) => r,
-        Err(ureq::Error::Status(404, _)) => return Err("todavía no hay ninguna versión publicada".into()),
-        Err(ureq::Error::Status(403, _)) | Err(ureq::Error::Status(429, _)) => {
-            return Err("GitHub ha limitado las consultas por un rato: prueba más tarde".into())
-        }
-        Err(e) => return Err(format!("no se pudo consultar GitHub: {e}")),
+        Err(ureq::Error::Status(404, _)) => return Err("todavía no hay ninguna versión publicada en la web".into()),
+        Err(ureq::Error::Status(code, _)) => return Err(format!("la web de actualizaciones ha contestado con un error {code}: prueba más tarde")),
+        Err(e) => return Err(format!("no se pudo consultar la web de actualizaciones: {e}")),
     };
     let text = resp.into_string().map_err(|e| e.to_string())?;
-    let rel: GhRelease = serde_json::from_str(&text).map_err(|e| format!("respuesta de GitHub no válida: {e}"))?;
-    let latest = rel.tag_name.trim_start_matches(|c| c == 'v' || c == 'V').to_string();
-    let mode = install_mode();
-    let want = if mode == "portable" { "_portable.exe" } else { ".msi" };
-    let asset = rel
-        .assets
-        .iter()
-        .find(|a| a.name.to_lowercase().ends_with(want) && a.browser_download_url.starts_with(DOWNLOADS))
-        .map(|a| Asset {
-            name: a.name.clone(),
-            url: a.browser_download_url.clone(),
-            size: a.size,
-            sha256: a
-                .digest
-                .as_deref()
-                .and_then(|d| d.strip_prefix("sha256:"))
-                .map(|h| h.to_lowercase()),
-        });
+    parse_release(&text, current, install_mode())
+}
+
+fn parse_release(text: &str, current: String, mode: &str) -> Result<UpdateInfo, String> {
+    let rel: WebRelease = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        .map_err(|e| format!("el version.json de la web no es válido: {e}"))?;
+    let latest = rel.version.trim().trim_start_matches(|c| c == 'v' || c == 'V').to_string();
+    if parse_version(&latest).iter().all(|n| *n == 0) {
+        return Err("el version.json de la web no dice qué versión es".into());
+    }
+    let file = if mode == "portable" { rel.portable.as_ref() } else { rel.msi.as_ref() };
+    let asset = file.and_then(|f| {
+        let url = file_url(&f.archivo)?;
+        let name = url.rsplit('/').next().unwrap_or("").to_string();
+        Some(Asset {
+            name,
+            url,
+            size: f.tamano,
+            sha256: f.sha256.as_deref().map(|h| h.trim().to_lowercase()).filter(|h| h.len() == 64),
+        })
+    });
     Ok(UpdateInfo {
         newer: is_newer(&latest, &current),
         current,
-        title: rel.name.unwrap_or_else(|| format!("weBlogger {latest}")),
+        title: rel.titulo.unwrap_or_else(|| format!("weBlogger {latest}")),
         latest,
-        notes: rel.body.unwrap_or_default(),
-        page: rel.html_url,
-        published: rel.published_at.unwrap_or_default(),
+        notes: rel.notas.unwrap_or_default(),
+        page: BASE.to_string(),
+        published: rel.fecha.unwrap_or_default(),
         mode: mode.into(),
         asset,
     })
@@ -209,8 +241,11 @@ pub async fn update_download(
     size: u64,
     sha256: Option<String>,
 ) -> Result<String, String> {
-    if !url.starts_with(DOWNLOADS) {
+    if file_url(&url).as_deref() != Some(url.as_str()) {
         return Err("solo se descargan versiones publicadas de weBlogger".into());
+    }
+    if sha256.as_deref().map(|h| h.len() != 64).unwrap_or(true) {
+        return Err("la versión publicada no trae su huella SHA-256: no se descarga".into());
     }
     CANCEL.store(false, Ordering::Relaxed);
     tauri::async_runtime::spawn_blocking(move || download(&app, &url, &name, size, sha256))
@@ -281,7 +316,7 @@ pub fn update_cancel() {
 /// Abre en el navegador la pagina de una version publicada.
 #[tauri::command]
 pub fn update_open_page(url: String) -> Result<(), String> {
-    if !url.starts_with("https://github.com/Weblackbug/weBlogger/releases") {
+    if !url.starts_with(BASE) {
         return Err("solo se abren las páginas de las versiones de weBlogger".into());
     }
     #[cfg(windows)]
@@ -318,8 +353,8 @@ fn write_script(file: &Path, exe: &Path, is_msi: bool, pid: u32, relaunch: bool)
     let x = exe.to_string_lossy();
     // espera a que este proceso se cierre (hasta ~30 s)
     let wait = format!(
-        "set n=0\r\n:wait\r\ntasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul || goto ready\r\n\
-         set /a n+=1\r\nif %n% GEQ 30 goto ready\r\ntimeout /t 1 /nobreak >nul\r\ngoto wait\r\n:ready\r\n"
+        "set n=0\r\n:wait\r\n\"%SystemRoot%\\System32\\tasklist.exe\" /FI \"PID eq {pid}\" 2>nul | \"%SystemRoot%\\System32\\find.exe\" \"{pid}\" >nul || goto ready\r\n\
+         set /a n+=1\r\nif %n% GEQ 30 goto ready\r\n\"%SystemRoot%\\System32\\PING.EXE\" -n 2 127.0.0.1 >nul\r\ngoto wait\r\n:ready\r\n"
     );
     let body = if is_msi {
         format!("msiexec /i \"{f}\" /passive /norestart\r\n")
@@ -327,7 +362,7 @@ fn write_script(file: &Path, exe: &Path, is_msi: bool, pid: u32, relaunch: bool)
         // el exe portable se sustituye en su sitio; si esta bloqueado, se reintenta
         format!(
             "set m=0\r\n:copy\r\ncopy /Y \"{f}\" \"{x}\" >nul 2>&1 && goto done\r\n\
-             set /a m+=1\r\nif %m% GEQ 20 goto done\r\ntimeout /t 1 /nobreak >nul\r\ngoto copy\r\n:done\r\n"
+             set /a m+=1\r\nif %m% GEQ 20 goto done\r\n\"%SystemRoot%\\System32\\PING.EXE\" -n 2 127.0.0.1 >nul\r\ngoto copy\r\n:done\r\n"
         )
     };
     let start = if relaunch { format!("start \"\" \"{x}\"\r\n") } else { String::new() };
@@ -392,37 +427,64 @@ mod tests {
         let _ = fs::remove_file(&old);
     }
 
-    /// Descarga de verdad el instalador publicado y comprueba su huella:
-    /// `cargo test --lib descarga_real -- --ignored`
     #[test]
-    #[ignore]
-    fn descarga_real() {
-        let i = check("1.0.0".into()).unwrap();
+    fn json_de_la_web() {
+        let j = r#"{ "version": "v1.4.0", "fecha": "2026-12-23", "notas": "- Uno",
+            "msi": { "archivo": "weBlogger_1.4.0_x64_es-ES.msi", "tamano": 10, "sha256": "AA00000000000000000000000000000000000000000000000000000000000000" },
+            "portable": { "archivo": "weBlogger_1.4.0_x64_portable.exe", "tamano": 20, "sha256": "bb00000000000000000000000000000000000000000000000000000000000000" } }"#;
+        let i = parse_release(j, "1.3.10".into(), "msi").unwrap();
+        assert!(i.newer);
+        assert_eq!(i.latest, "1.4.0");
         let a = i.asset.unwrap();
-        let url = a.url.clone();
-        let size = a.size;
-        let sha = a.sha256.clone();
-        // sin AppHandle: se repite el bucle de descarga a mano
-        let resp = agent(600).get(&url).call().unwrap();
-        let mut r = resp.into_reader();
-        let mut hasher = Sha256::new();
-        let mut buf = vec![0u8; 65536];
-        let mut got = 0u64;
-        loop { let n = r.read(&mut buf).unwrap(); if n == 0 { break; } hasher.update(&buf[..n]); got += n as u64; }
-        let have: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        println!("descargados {got} de {size}; sha {have}");
-        assert_eq!(got, size);
-        assert_eq!(Some(have), sha);
+        assert_eq!(a.url, "https://www.canalinformatika.es/weblogger/weBlogger_1.4.0_x64_es-ES.msi");
+        assert_eq!(a.size, 10);
+        assert!(a.sha256.unwrap().starts_with("aa"));
+        let p = parse_release(j, "1.4.0".into(), "portable").unwrap();
+        assert!(!p.newer);
+        assert_eq!(p.asset.unwrap().name, "weBlogger_1.4.0_x64_portable.exe");
+        // con BOM delante (Bloc de notas) tambien vale
+        assert!(parse_release(&format!("\u{feff}{j}"), "1.0.0".into(), "msi").is_ok());
+        assert!(parse_release("{}", "1.0.0".into(), "msi").is_err());
     }
 
-    /// Consulta de verdad a GitHub: `cargo test --lib actualizar -- --ignored`
+    #[test]
+    fn solo_de_la_carpeta() {
+        assert_eq!(file_url("a.msi").unwrap(), "https://www.canalinformatika.es/weblogger/a.msi");
+        assert_eq!(file_url("https://www.canalinformatika.es/weblogger/v/a.exe").unwrap(), "https://www.canalinformatika.es/weblogger/v/a.exe");
+        assert!(file_url("https://otra.com/a.exe").is_none());
+        assert!(file_url("https://www.canalinformatika.es/weblogger-falsa/a.exe").is_none());
+        assert!(file_url("../a.exe").is_none());
+        assert!(file_url("").is_none());
+    }
+
+    /// Consulta de verdad la web: `cargo test --lib consulta_real -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn consulta_real() {
         let i = check("1.0.0".into()).expect("consulta");
-        let a = i.asset.as_ref().expect("archivo");
-        println!("ultima {} nueva {} modo {} archivo {} {} bytes sha {:?}", i.latest, i.newer, i.mode, a.name, a.size, a.sha256);
-        assert!(i.newer);
+        println!("ultima {} nueva {} modo {} archivo {:?}", i.latest, i.newer, i.mode, i.asset.as_ref().map(|a| (&a.url, a.size)));
+    }
+
+    /// El script espera a que se cierre el proceso antes de sustituir el exe.
+    #[cfg(windows)]
+    #[test]
+    fn script_espera() {
+        let dir = update_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let new = dir.join("prueba2_portable.exe");
+        let old = std::env::temp_dir().join("weblogger-prueba2-viejo.exe");
+        fs::write(&new, b"nuevo").unwrap();
+        fs::write(&old, b"viejo").unwrap();
+        // un proceso que vive unos 3 s
+        let mut child = std::process::Command::new("ping").args(["-n", "4", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let t0 = std::time::Instant::now();
+        let script = write_script(&new, &old, false, child.id(), false).unwrap();
+        let st = std::process::Command::new("cmd").arg("/C").arg(&script).stdin(std::process::Stdio::null()).status().unwrap();
+        let _ = child.wait();
+        assert!(st.success());
+        assert!(t0.elapsed() >= Duration::from_millis(2500), "no ha esperado: {:?}", t0.elapsed());
+        assert_eq!(fs::read(&old).unwrap(), b"nuevo");
+        let _ = fs::remove_file(&old);
     }
 
     #[test]
