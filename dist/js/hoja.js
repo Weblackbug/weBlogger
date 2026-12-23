@@ -241,6 +241,7 @@
   /** Donde empieza cada hoja del documento que se ve (px del documento, con zoom). */
   function sheetStarts() {
     var d = E.idoc, p = Ed.paper(), z = zoomOf(d), pad = p.m * MM * z;
+    if (!d.defaultView) return { starts: [pad], pad: pad, z: z, end: pad };
     var starts = [pad];
     (Ed.cuts() || []).forEach(function (c) {
       var y = c.nominal;
@@ -397,7 +398,8 @@
   /** Ir a una hoja. */
   function go(it) {
     var then = function () {
-      if (Ed.isPub() || !E.idoc) return;
+      // si mientras tanto se ha pedido otra pagina, manda esa
+      if (Ed.isPub() || !E.idoc || !E.idoc.defaultView || pub.cur !== it.j) return;
       var g = sheetStarts(), y = it.k ? g.starts[it.k] - g.pad : 0;
       E.idoc.defaultView.scrollTo(0, Math.max(0, y));
       E.refresh();

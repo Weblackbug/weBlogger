@@ -24,13 +24,35 @@
 
   /* ============================================================ montar === */
 
+  // una pagina se monta detras de otra, nunca a la vez: si se pidieran dos
+  // seguidas, la segunda cambiaria el marco antes de que cargara la primera y
+  // esta no acabaria nunca
+  var mounting = Promise.resolve();
   E.mount = function (bodyHtml) {
+    var run = mounting.then(function () { return mountNow(bodyHtml); });
+    mounting = run.catch(function () {});
+    return run;
+  };
+
+  function mountNow(bodyHtml) {
     var src = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
       '<style id="wb-vars"></style><style id="wb-base"></style><style id="wb-format"></style><style id="wb-custom"></style><style id="wb-ed"></style>' +
       '</head><body></body></html>';
     return new Promise(function (resolve) {
-      frame.onload = function () { frame.onload = null; resolve(); };
+      var ok = false, old = frame.contentDocument;
+      var fin = function () { if (ok) return; ok = true; frame.onload = null; resolve(); };
+      frame.onload = fin;
       frame.srcdoc = src;
+      // si el aviso de carga no llegara, se sigue en cuanto el documento nuevo
+      // (no el que habia) este listo
+      (function wait() {
+        setTimeout(function () {
+          if (ok) return;
+          var cd = frame.contentDocument;
+          if (cd && cd !== old && cd.readyState === 'complete' && cd.getElementById('wb-ed')) fin();
+          else wait();
+        }, 250);
+      })();
     }).then(function () {
       d = E.idoc = frame.contentDocument;
       E.sel = null;

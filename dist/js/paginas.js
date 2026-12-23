@@ -115,13 +115,40 @@
     });
   }
 
-  pub.go = function (i) {
-    if (i === pub.cur || !pub.pages[i]) return Promise.resolve();
+  /*
+   * Ir a una pagina. Mientras una se esta abriendo no se empieza otra encima
+   * (dos clics seguidos dejaban la primera sin terminar y la aplicacion
+   * pensando para siempre): se apunta la ultima que se ha pedido y, al
+   * acabar, se va directamente a esa.
+   */
+  var going = null, want = -1, aim = -1;
+  function step(i) {
     stash();
     pub.cur = i;
     return mountCurrent().then(function () {
       WB.ui.status('página ' + (i + 1) + ' de ' + pub.pages.length + ': ' + pub.nameOf(i));
     });
+  }
+  pub.go = function (i) {
+    if (going) { if (pub.pages[i]) want = i; return going; }
+    if (i === pub.cur || !pub.pages[i]) { if (aim === i) aim = -1; return Promise.resolve(); }
+    want = -1;
+    var next = function () {
+      if (want < 0 || want === pub.cur || !pub.pages[want]) { want = -1; return; }
+      var w = want;
+      want = -1;
+      return step(w).then(next);
+    };
+    var done = function () { going = null; if (aim === pub.cur) aim = -1; };
+    going = step(i).then(next).then(done, function (e) { done(); throw e; });
+    return going;
+  };
+  /** La pagina a la que se va (la que se esta abriendo, o la que se ve). */
+  pub.target = function () { return aim >= 0 ? aim : want >= 0 ? want : pub.cur; };
+  /** Una pagina mas alla (d = 1) o mas aca (d = -1) de a la que se va: con AvPag pulsado muy deprisa no se pierde ninguna. */
+  pub.stepBy = function (d) {
+    aim = Math.max(0, Math.min(pub.pages.length - 1, pub.target() + d));
+    return pub.go(aim);
   };
 
   /** Pagina nueva detras de la actual, compuesta con una ficha de estilo. */
@@ -390,8 +417,8 @@
   X['page-dup'] = function (i) { return pub.duplicate(+i); };
   X['page-del'] = function (i) { return pub.remove(i === undefined ? pub.cur : +i); };
   X['page-move'] = function (arg) { var a = String(arg).split(','); pub.move(+a[0], +a[1]); };
-  X['page-next'] = function () { return pub.go(Math.min(pub.cur + 1, pub.pages.length - 1)); };
-  X['page-prev'] = function () { return pub.go(Math.max(pub.cur - 1, 0)); };
+  X['page-next'] = function () { return pub.stepBy(1); };
+  X['page-prev'] = function () { return pub.stepBy(-1); };
 
   render();
 })();

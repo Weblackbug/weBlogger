@@ -367,7 +367,8 @@
       });
     });
   }
-  Ed.cuts = function () { return E.idoc ? computeCuts() : []; };
+  // mientras se cambia de pagina, la que se va ya no tiene ventana: no se mide
+  Ed.cuts = function () { return E.idoc && E.idoc.defaultView ? computeCuts() : cutCache.cuts; };
   var baseRefresh = E.refresh;
   E.refresh = function () { baseRefresh.apply(this, arguments); drawGuides(); };
 
