@@ -180,13 +180,12 @@
   });
 
   function boot() {
+    // se prepara ya, pero solo tiembla en «Acerca de»: al arrancar la imagen esta quieta
     try { init(); } catch (e) { gl = null; FX.webgl = false; FX.error = String(e && e.message || e); }
-    FX.play();
   }
 
   if (img.complete && img.naturalWidth) boot();
   else {
     img.addEventListener('load', boot);
-    img.addEventListener('error', function () { FX.play(); });
   }
 })();

@@ -1,0 +1,16 @@
+/* Codigo por WeBlackbug BitxoSoft Granollers ( n.k-7 )
+   weBlogger - ventana de arranque: la imagen quieta y una barra fina. */
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: #0d0f12;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  cursor: default;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.arr-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.arr-load { flex: 1; display: grid; align-content: center; gap: 7px; padding: 0 18px; }
+.arr-bar { height: 3px; border-radius: 999px; background: #ffffff14; overflow: hidden; }
+.arr-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: #3a8ee6; }
+.arr-pct { margin: 0; color: #7d8794; font-size: 11px; text-align: center; }

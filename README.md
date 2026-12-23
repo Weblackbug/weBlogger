@@ -479,7 +479,7 @@ weBlogger/
 ├─ Setup.cfg                    tema, panel y carpeta de la biblioteca (se crea solo)
 ├─ dist/                        frontend
 │  ├─ index.html                armazón n.k-7 + sprite de iconos
-│  ├─ css/tokens.css            variables y temas (dark, metal, blue y light)
+│  ├─ css/tokens.css            variables y temas (dark, metal, blue, violet y light)
 │  ├─ css/base.css              ventana, menú, barras, dock (n.k-7)
 │  ├─ css/components.css        botones, diálogos, avisos (n.k-7)
 │  ├─ css/editor.css            cinta, escenario, marcos, paneles, biblioteca

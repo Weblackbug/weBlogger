@@ -19,10 +19,28 @@
         "minHeight": 600,
         "resizable": true,
         "maximized": true,
+        "visible": false,
         "center": true,
         "decorations": true,
         "fullscreen": false,
         "dragDropEnabled": false,
+        "backgroundColor": "#0d0f12"
+      },
+      {
+        "label": "splash",
+        "title": "weBlogger",
+        "url": "arranque.html",
+        "width": 480,
+        "height": 318,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "decorations": false,
+        "center": true,
+        "skipTaskbar": true,
+        "alwaysOnTop": true,
+        "focus": false,
+        "shadow": true,
         "backgroundColor": "#0d0f12"
       }
     ],

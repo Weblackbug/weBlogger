@@ -117,6 +117,34 @@
   --grid: #8ec5ff0d;
 }
 
+/* Violet: violeta morado, oscuro y templado, con el acento lila. */
+[data-theme="violet"] {
+  --bg: #120c1d;
+  --bg-2: #181026;
+  --bg-3: #20162f;
+  --panel: #1a1229d9;
+  --panel-solid: #1b132b;
+  --raise: #261b3a;
+  --line: #33264b;
+  --line-2: #47356a;
+  --txt: #efe8fa;
+  --txt-2: #b9a9d4;
+  --txt-3: #85749f;
+  --accent: #b98cff;
+  --accent-2: #8a5ad6;
+  --accent-txt: #14081f;
+  --sel: #3d2766;
+  --sel-txt: #f6efff;
+  --ok: #7fd9b0;
+  --warn: #f0c983;
+  --danger: #f39aae;
+  --glow: #b98cff21;
+  --shadow-1: 0 1px 2px #07020f80;
+  --shadow-2: 0 10px 30px -8px #0a0314cc, 0 2px 6px #07020f99;
+  --shadow-3: 0 30px 70px -20px #0a0314f2, 0 0 0 1px #b98cff1f;
+  --grid: #b98cff0e;
+}
+
 /* ------------------------------------------------------------- light -----
    Tema claro de weBlogger. n.k-7 nacio oscuro; este sigue la misma regla
    (gris neutro, el color solo marca estado) con los valores invertidos. */

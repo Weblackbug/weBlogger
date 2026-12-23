@@ -12,7 +12,7 @@
   var menuLayer = document.getElementById('menuLayer');
   var statusMsg = document.getElementById('statusMsg');
 
-  var THEMES = ['light', 'dark', 'metal', 'blue'];
+  var THEMES = ['light', 'dark', 'metal', 'blue', 'violet'];
   var SIDES = ['right', 'bottom', 'left', 'top'];
 
   /* ======================================================= acciones ====== */
@@ -262,7 +262,8 @@
     light: { name: 'claro', label: 'Claro', icon: 'ic-sun' },
     dark: { name: 'oscuro', label: 'Oscuro', icon: 'ic-moon' },
     metal: { name: 'metal', label: 'Metal', icon: 'ic-palette' },
-    blue: { name: 'azul', label: 'Azul', icon: 'ic-palette' }
+    blue: { name: 'azul', label: 'Azul', icon: 'ic-palette' },
+    violet: { name: 'violet', label: 'Violet', icon: 'ic-palette' }
   };
   var themeBtn = document.getElementById('themeBtn');
   var themeName = document.getElementById('themeName');

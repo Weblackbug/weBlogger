@@ -527,8 +527,9 @@
   };
 
   /* ---------------------------------------------------------- splash ---- */
-  // La imagen tiembla como gelatina 3 segundos y se desvanece. Al arrancar se
-  // va sola; desde «Acerca de» vuelve a salir y se queda hasta que se cierra.
+  // Al arrancar: la imagen pequena y quieta con la barra de carga, y se va
+  // sola. Desde «Acerca de» sale grande, tiembla como gelatina 3 segundos y se
+  // queda hasta que se cierra.
   var splash = document.getElementById('splash');
   var splashImg = document.getElementById('splashImg');
   var splashInfo = document.getElementById('splashInfo');
@@ -553,6 +554,11 @@
     splash.classList.remove('is-out');
     splash.dataset.mode = info ? 'info' : 'start';
   }
+
+  // la barra de carga (js/carga.js) avisa cuando se ha llenado
+  var loadStep = window.WBCarga ? WBCarga.step : function () {};
+  if (window.WBCarga) WBCarga.alFinal = hideSplash;
+  loadStep(30, 'Arrancando');
 
   splash.addEventListener('click', hideSplash);
   document.addEventListener('keydown', function (ev) {
@@ -776,6 +782,7 @@
         { icon: 'ic-moon', label: 'Oscuro', action: 'theme-set:dark', check: 'theme:dark' },
         { icon: 'ic-palette', label: 'Metal', action: 'theme-set:metal', check: 'theme:metal' },
         { icon: 'ic-palette', label: 'Azul', action: 'theme-set:blue', check: 'theme:blue' },
+        { icon: 'ic-palette', label: 'Violet', action: 'theme-set:violet', check: 'theme:violet' },
         { sep: true },
         { group: 'Zoom de la página' },
         { icon: 'ic-plus', label: 'Ampliar', accel: 'Ctrl++', action: 'zoom:in', need: 'doc' },
@@ -871,6 +878,7 @@
     WB.ui.setDockOpen(c.get(c.K.dockOpen, 'true') !== 'false', false);
     WB.ui.setDockWidth(c.get(c.K.dockW, '340'), false);
     syncPageTheme();
+    loadStep(30, 'Cargando plantillas');
     return Promise.all([
       WB.invoke('env_info'),
       fetchText('plantilla/estilos.css'),
@@ -884,23 +892,29 @@
     WB.tpl.edcss = r[3];
     // hojas de los formatos de diario, y sus plantillas en la biblioteca
     WB.tpl.formats = {};
-    return Promise.all(Object.keys(WB.FORMATS).map(function (id) {
+    loadStep(50, 'Cargando formatos de diario');
+    var fmtIds = Object.keys(WB.FORMATS), fmtOk = 0;
+    return Promise.all(fmtIds.map(function (id) {
       var f = WB.FORMATS[id];
       WB.TEMPLATES.push({ id: 'fmt-' + id, name: f.name, desc: f.desc, palette: 'fmt-' + id, format: id, build: function (name) {
         return { body: f.build(name), set: { format: id, fontDisplay: f.fontDisplay, fontBody: f.fontBody, radius: f.radius || 'none' } };
       } });
-      return fetchText('plantilla/formatos/' + id + '.css').then(function (css) { WB.tpl.formats[id] = css; });
+      return fetchText('plantilla/formatos/' + id + '.css').then(function (css) {
+        WB.tpl.formats[id] = css;
+        loadStep(50 + 35 * (++fmtOk) / fmtIds.length);
+      });
     })).then(function () { return r; });
   }).then(function (r) {
     root = WB.cfg.get(WB.cfg.K.root, '') || env.defaultRoot;
     document.getElementById('statusVersion').textContent = 'weBlogger ' + env.version;
+    loadStep(88, 'Preparando la biblioteca');
     P.renderAll();
     setView('library');
     renderLibrary();
     WB.ui.status('listo');
   }).catch(WB.ui.fail).then(function () {
-    // la aplicacion empieza cuando la gelatina ha durado sus 3 segundos
-    var began = WB.splashFx.startedAt || splashStart;
-    splashTimer = setTimeout(hideSplash, Math.max(0, JELLY_MS - (Date.now() - began)));
+    // la aplicacion empieza cuando la barra se llena, a los 3 s de gelatina
+    loadStep(100, 'Listo');
+    if (!window.WBCarga) hideSplash();
   });
 })();

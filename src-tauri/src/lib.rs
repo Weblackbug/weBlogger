@@ -723,8 +723,47 @@ fn app_exit(app: tauri::AppHandle, state: State<AppState>) {
 
 /* ---------------------------------------------------------------- arranque -- */
 
+/// La ventana principal carga escondida: esto pasa a la de arranque por donde va.
+#[tauri::command]
+fn splash_step(app: tauri::AppHandle, p: f64, text: Option<String>) {
+    let _ = app.emit_to("splash", "wb-carga", serde_json::json!({ "p": p, "text": text }));
+}
+
+/// Cuando arranca el programa, para que la ventana de arranque se vea un minimo.
+static STARTED: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+/// Lo minimo que se ve la ventana de arranque: el programa carga en menos de
+/// un segundo y, sin esto, la imagen solo pestanearia.
+const SPLASH_MIN_MS: u64 = 1600;
+
+/// La ventana principal ya esta lista: se ensena maximizada y se cierra la de
+/// arranque, cuando esta lleva el tiempo minimo a la vista.
+#[tauri::command]
+fn splash_done(app: tauri::AppHandle) {
+    let shown = STARTED.get().map(|t| t.elapsed().as_millis() as u64).unwrap_or(SPLASH_MIN_MS);
+    let wait = SPLASH_MIN_MS.saturating_sub(shown);
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(wait));
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || show_main(&h));
+    });
+}
+
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        if !main.is_visible().unwrap_or(false) {
+            let _ = main.maximize();
+            let _ = main.show();
+            let _ = main.set_focus();
+        }
+    }
+    if let Some(splash) = app.get_webview_window("splash") {
+        let _ = splash.close();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let _ = STARTED.set(std::time::Instant::now());
     tauri::Builder::default()
         .manage(AppState {
             dirty: AtomicBool::new(false),
@@ -780,6 +819,8 @@ pub fn run() {
             win_toggle_maximize,
             win_minimize,
             win_title,
+            splash_step,
+            splash_done,
             app_exit
         ])
         .setup(|app| {
@@ -797,6 +838,13 @@ pub fn run() {
                         let _ = handle.emit(EV_CLOSE, true);
                     }
                 }
+            });
+            // por si el arranque se atasca: a los 20 s se ensena igualmente
+            let later = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(20));
+                let h = later.clone();
+                let _ = later.run_on_main_thread(move || show_main(&h));
             });
             Ok(())
         })

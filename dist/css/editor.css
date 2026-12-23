@@ -508,7 +508,7 @@
 .splash-img {
   display: block;
   max-width: min(1024px, 88vw);
-  max-height: 78vh;
+  max-height: 70vh;
   border-radius: 16px;
   box-shadow: 0 40px 90px -30px #000000e6, 0 0 0 1px #ffffff14;
   transform-origin: 50% 60%;
@@ -604,7 +604,51 @@
   35%  { opacity: 1; }
   to   { opacity: 1; inset: 22px; }
 }
-.splash-stage, .splash-info { position: relative; z-index: 1; }
+.splash-stage, .splash-info, .splash-load { position: relative; z-index: 1; }
+
+/* Barra de carga bajo la imagen: avanza con lo que de verdad se va cargando,
+   y no se adelanta a los 3 s de la gelatina. En «Acerca de» no sale. */
+.splash-load {
+  width: min(520px, 70vw);
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.splash[data-mode="info"] .splash-load { display: none; }
+.splash-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff14;
+  box-shadow: inset 0 0 0 1px #2b8cff40;
+  overflow: hidden;
+}
+.splash-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #1a6fe0, #3aa0ff 60%, #8fd3ff);
+  box-shadow: 0 0 12px #3aa0ffb3;
+  position: relative;
+  overflow: hidden;
+}
+.splash-bar i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #ffffff8c, transparent);
+  transform: translateX(-100%);
+  animation: splash-shine 1.1s linear infinite;
+}
+@keyframes splash-shine { to { transform: translateX(100%); } }
+.splash-pct {
+  margin: 0;
+  color: #9fb3cc;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: .02em;
+}
 
 /* reserva sin WebGL: el mismo marco, como borde de la imagen */
 .splash-img { box-shadow: 0 0 0 3px #3aa0ff, 0 0 26px #2b8cff80, 0 40px 90px -30px #000000e6; }
@@ -1799,3 +1843,30 @@ body.is-framing, body.is-framing * { user-select: none !important; }
 .flip-pill { position: absolute; left: 50%; bottom: 18px; z-index: 30; transform: translateX(-50%); display: flex; flex-direction: column; gap: 5px; min-width: 220px; padding: 8px 14px 7px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--bg-2); color: var(--txt); font-size: 12px; text-align: center; box-shadow: 0 8px 24px #0006; pointer-events: none; }
 .flip-pill.is-up { top: 18px; bottom: auto; }
 .flip-pill > i { display: block; height: 3px; border-radius: 2px; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 90ms linear; }
+
+
+/* Arranque: sobrio. La imagen pequena y quieta con la barra debajo, sin
+   gelatina, sin marco ni cantoneras, sobre el fondo liso de la ventana. La
+   gelatina y el marco son solo para «Acerca de» (data-mode="info"). */
+.splash[data-mode="start"] {
+  background: #0d0f12;
+  gap: 14px;
+  cursor: default;
+  transition-duration: 300ms;
+}
+.splash[data-mode="start"]::before,
+.splash[data-mode="start"]::after,
+.splash[data-mode="start"] .splash-gl { display: none; }
+.splash[data-mode="start"] .splash-img {
+  max-width: min(420px, 36vw);
+  max-height: 30vh;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px -14px #000000cc, 0 0 0 1px #ffffff14;
+}
+.splash[data-mode="start"] .splash-img.is-ghost { visibility: visible; }
+.splash[data-mode="start"].is-out .splash-stage { transform: none; }
+.splash[data-mode="start"] .splash-load { width: min(420px, 36vw); }
+.splash[data-mode="start"] .splash-bar { height: 3px; background: #ffffff12; box-shadow: none; }
+.splash[data-mode="start"] .splash-bar i { background: #3a8ee6; box-shadow: none; }
+.splash[data-mode="start"] .splash-bar i::after { display: none; }
+.splash[data-mode="start"] .splash-pct { color: #7d8794; font-size: 11px; }

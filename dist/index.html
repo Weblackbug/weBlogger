@@ -124,13 +124,18 @@
 <!-- =====================================================================
      SPLASH: tapa la ventana al arrancar y vuelve a salir en «Acerca de»
      ================================================================== -->
-<div id="splash" class="splash" role="status" aria-label="weBlogger">
+<div id="splash" class="splash" data-mode="start" role="status" aria-label="weBlogger">
   <div class="splash-stage">
-    <img id="splashImg" class="splash-img" src="./media/splash.png" alt="weBlogger - BitxoSOFT (c) 2026" draggable="false" />
+    <img id="splashImg" class="splash-img" src="./media/splash.jpg" alt="weBlogger - BitxoSOFT (c) 2026" draggable="false" />
     <canvas id="splashGL" class="splash-gl" hidden></canvas>
+  </div>
+  <div id="splashLoad" class="splash-load">
+    <div class="splash-bar"><i id="splashBar"></i></div>
+    <p id="splashPct" class="splash-pct">Cargando…</p>
   </div>
   <p id="splashInfo" class="splash-info" hidden></p>
 </div>
+<script src="./js/carga.js"></script>
 
 <!-- =====================================================================
      APLICACION

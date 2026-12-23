@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Permisos base de weBlogger. Archivos y ventana pasan por comandos propios en Rust.",
-  "windows": ["main"],
+  "windows": ["main", "splash"],
   "permissions": ["core:default"]
 }
