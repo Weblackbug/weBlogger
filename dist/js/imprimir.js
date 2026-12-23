@@ -136,7 +136,7 @@
   var busy = false;
   WB.listen('wb-print', function (ev) {
     var p = ev.payload || {};
-    if (busy) WB.ui.status('imprimiendo: página ' + p.page + ' de ' + p.total + '…  (Archivo → Cancelar la impresión)');
+    if (busy) WB.ui.status('imprimiendo: página ' + p.page + ' de ' + p.total + '…  (Archivo → Imprimir → Cancelar la impresión)');
   });
   WB.actions['print-cancel'] = function () {
     if (!busy) { WB.ui.status('no se está imprimiendo nada'); return; }

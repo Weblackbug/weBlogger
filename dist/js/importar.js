@@ -1,7 +1,7 @@
 /* ==========================================================================
    weBlogger - abrir archivos de otros programas.
 
-   Archivo > Abrir archivo… (Ctrl+O), soltar un archivo en la ventana o
+   Archivo > Abrir > Abrir archivo… (Ctrl+O), soltar un archivo en la ventana o
    abrirlo con weBlogger desde el explorador. Cada formato se convierte en
    un documento nuevo (o en una publicacion, el PDF) que se guarda como
    .weblog en la biblioteca; el archivo original no se toca.
@@ -873,7 +873,7 @@
   var PDF_MAX = 60;
 
   function pdf(src) {
-    if (!src.path) return Promise.reject(new Error('un PDF se abre con Archivo > Abrir archivo… (soltado en la ventana no se puede leer)'));
+    if (!src.path) return Promise.reject(new Error('un PDF se abre con Archivo > Abrir > Abrir archivo… (soltado en la ventana no se puede leer)'));
     return WB.invoke('print_pdf_info', { pdf: src.path }).then(function (info) {
       var pages = (info && info.pages) || [];
       if (!pages.length) throw new Error('el PDF no tiene páginas');
@@ -1000,7 +1000,7 @@
   function openFile(file) {
     var k = kindOf(file.name);
     if (!k) return Promise.reject(new Error('weBlogger no sabe abrir archivos .' + extOf(file.name)));
-    if (k === 'weblog' || k === 'pdf') return Promise.reject(new Error('los archivos .' + extOf(file.name) + ' se abren con Archivo > Abrir archivo… (Ctrl+O)'));
+    if (k === 'weblog' || k === 'pdf') return Promise.reject(new Error('los archivos .' + extOf(file.name) + ' se abren con Archivo > Abrir > Abrir archivo… (Ctrl+O)'));
     return file.arrayBuffer().then(function (b) {
       return convert({ name: file.name, bytes: new Uint8Array(b) });
     }).then(function (r) { return finish({ name: file.name }, r); });

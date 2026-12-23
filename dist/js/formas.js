@@ -644,7 +644,7 @@
   };
 
   WB.actions['shape-pick'] = function () {
-    if (!isPub()) { WB.ui.status('las formas y los esquemas son para publicaciones: Archivo → Nueva publicación en blanco'); return; }
+    if (!isPub()) { WB.ui.status('las formas y los esquemas son para publicaciones: Archivo → Nuevo → Publicación en blanco'); return; }
     WB.ui.setDockTab('blocks');
     var hd = Array.prototype.filter.call(document.querySelectorAll('#paneBlocks .blk-cat'), function (x) { return x.closest('.blk-sec').getAttribute('data-cat') === 'Formas básicas'; })[0];
     if (hd) { var sec = hd.closest('.blk-sec'); if (sec.classList.contains('is-closed')) hd.click(); hd.scrollIntoView({ block: 'start' }); }

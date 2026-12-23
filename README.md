@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.8/weBlogger_1.3.8_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.8/weBlogger_1.3.8_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.9/weBlogger_1.3.9_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.9/weBlogger_1.3.9_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -119,7 +119,7 @@ a weBlogger: doble clic en el Explorador y se abren.
 
 ## Abrir archivos de otros programas
 
-*Archivo > Abrir archivo…* (`Ctrl+O`), el botón de abrir de la barra o soltar
+*Archivo → Abrir → Abrir archivo…* (`Ctrl+O`), el botón de abrir de la barra o soltar
 el archivo en la ventana. El archivo se convierte en un documento nuevo que se
 guarda como `.weblog` en la biblioteca; el original no se toca.
 
@@ -152,7 +152,7 @@ Además de blog y periódico, hay dos hojas en blanco para imprimir:
   sus tiradores (ajuste a 1 mm; `Alt` afina a décimas) y se empujan con las
   flechas.
 
-Y nueve **tipos ya maquetados** sobre esas dos hojas (*Archivo → Nuevo de un
+Y nueve **tipos ya maquetados** sobre esas dos hojas (*Archivo → Nuevo → De un
 tipo*, la tarjeta «De un tipo» de la biblioteca o *Nueva edición*), con textos
 de ejemplo para cambiar por los propios:
 
@@ -168,7 +168,7 @@ HTML, Markdown y texto.
 Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, como en las páginas de un periódico:
 
 - **Girar**: en una publicación, con el tirador verde que sale encima del marco (con `Mayús`, de 15 en 15 grados; se pega a recto y a los cuartos de vuelta). Con el marco girado, los tiradores lo estiran en su propio eje sin mover el lado de enfrente. En el panel *Propiedades* hay además un deslizador, ↺ 90°, ↻ 90°, «Recto» y voltear en horizontal o en vertical. También se gira desde *Formato → Girar*.
-- **Ajuste del texto** (*Propiedades* o *Formato → Ajuste del texto*):
+- **Ajuste del texto** (*Propiedades* o *Formato → Imagen y marco → Ajuste del texto*):
   - En una publicación, el texto de los cuadros que pisa el marco lo esquiva por el lado más ancho. *Cuadrado* sigue el rectángulo que lo encierra; *Estrecho* sigue su forma, girada o redonda; *Arriba y abajo* no deja texto a sus lados. *Detrás del texto* y *Delante del texto* no apartan nada. La *distancia al texto* se ajusta en milímetros. Las imágenes nuevas llegan con *Cuadrado*.
   - En un documento o un periódico, la imagen flota a la izquierda o a la derecha de su columna (*Cuadrado* o *Estrecho*) o queda centrada con el texto arriba y abajo, con su ancho en %.
 - Lo que se ve en pantalla es lo que sale en el PDF, en la impresora y en el HTML exportado.
@@ -180,7 +180,7 @@ Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, co
 - **Panel de páginas** a la izquierda (*Ver → Panel de páginas*): una miniatura numerada por hoja. Un clic lleva a ella; arrastrándola arriba o abajo se cambia el orden de las páginas (en un documento, el de las secciones); con el botón derecho se añade, duplica, mueve o quita. Su **buscador** marca las hojas donde sale lo buscado y lo resalta en amarillo en la página; `Intro` salta a la siguiente.
 - **Color y tipo de hoja** (*Formato → Color y tipo de hoja…*): lisa, rayada, de cuaderno con margen, cuadriculada, de 5 mm, milimetrada, punteada, de pentagramas o isométrica, con el paso y el color de las líneas. Sale igual en el PDF y al imprimir.
 - **Tamaños de papel normalizados**: A0 a A6, B4 a B6, B5 japonés, folio, cuartilla, Carta, Oficio, Executive, Statement, Tabloid, sobres DL, C4, C5 y C6, fotos de 10 × 15 y 13 × 18, cuadrado y **a medida**. El sangrado para imprenta, con marcas de corte, está en *Exportar → PDF para imprenta*.
-- **Párrafo** (botón ¶ de la cinta o *Formato → Párrafo…*): sangría izquierda, derecha, de primera línea y francesa; espacio antes y después; interlineado sencillo, 1,15, 1,5, doble, múltiple o exacto; separación de letras y espacio entre palabras, con vista previa. En la cinta: reducir y aumentar la sangría y la separación de letras.
+- **Párrafo** (botón ¶ de la cinta o *Formato → Párrafo → Sangría, espaciado, interlineado…*): sangría izquierda, derecha, de primera línea y francesa; espacio antes y después; interlineado sencillo, 1,15, 1,5, doble, múltiple o exacto; separación de letras y espacio entre palabras, con vista previa. En la cinta: reducir y aumentar la sangría y la separación de letras.
 - Los párrafos no llevan recuadros al escribir y un documento o cuadro de texto nuevo empieza vacío.
 
 **Formas y esquemas** (panel *Elementos* de una publicación, o *Insertar*):
@@ -210,7 +210,7 @@ Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, co
 - **Agrupar** (`Ctrl+G`): el grupo se mueve, se estira y se gira entero. **Desagrupar** (`Ctrl+Mayús+G`) devuelve cada marco a su sitio, con el giro del grupo sumado al suyo.
 - **Alinear** a la izquierda, al centro, a la derecha, arriba, en medio o abajo: entre ellos o, con uno solo, con los márgenes. **Distribuir** a lo ancho o a lo alto con el mismo espacio entre ellos.
 
-**Cuadros de texto enlazados**, como en Publisher e InDesign (panel *Propiedades* o *Formato → Cuadros de texto enlazados*):
+**Cuadros de texto enlazados**, como en Publisher e InDesign (panel *Propiedades* o *Formato → Formas y marcos*):
 
 - *Enlazar con otro cuadro…* y clic en el cuadro donde debe seguir el texto, en la misma página o en otra. *Seguir en una página nueva* crea la página y el cuadro de una vez.
 - El texto que no cabe pasa al siguiente cuadro y el párrafo se parte por la palabra exacta. Se escriba en el cuadro que se escriba, el texto vuelve a repartirse y el cursor sigue en su sitio.
@@ -218,7 +218,7 @@ Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, co
 - Opcional, como en los periódicos: «Sigue en la página N» al pie y «Viene de la página N» arriba.
 - *Romper el enlace* devuelve el texto al cuadro; borrar un cuadro de la historia pasa su texto al anterior.
 
-**Estilos de párrafo** (*Formato → Estilos de párrafo…*, el selector de estilo de la barra o el panel *Propiedades*):
+**Estilos de párrafo** (*Formato → Párrafo → Estilos de párrafo…*, el selector de estilo de la barra o el panel *Propiedades*):
 
 - Cada estilo guarda la etiqueta (párrafo, título, cita), la letra, el cuerpo, el grosor, la cursiva, el color, el interlineado, el espaciado, la alineación, la sangría, los espacios antes y después, las mayúsculas, la letra capital y el **estilo siguiente** al pulsar Intro (Titular → Subtítulo → Entradilla → Cuerpo).
 - Al cambiar un estilo, cambian a la vez todos los párrafos que lo usan. Lo puesto a mano encima manda, como en Word.
@@ -226,11 +226,11 @@ Como en Publisher y en Word, cada imagen o marco se gira y el texto la rodea, co
 - *Añadir los estilos de prensa* crea un juego completo: Titular, Subtítulo, Entradilla, Cuerpo con capital, Cuerpo de texto, Ladillo, Cita destacada, Pie de foto y Firma.
 - Los estilos son de toda la publicación y viajan en su CSS: se guardan, se exportan y se imprimen.
 
-**Letra capital** (*Formato → Letra capital…*): en el texto, en el margen o elevada. Se eligen las líneas que ocupa, su letra, su color y la distancia al texto, y la letra cae exactamente sobre esas líneas.
+**Letra capital** (*Formato → Párrafo → Letra capital…*): en el texto, en el margen o elevada. Se eligen las líneas que ocupa, su letra, su color y la distancia al texto, y la letra cae exactamente sobre esas líneas.
 
 ## Plantillas de blog
 
-La tarjeta **Blog** de la biblioteca (o *Archivo → Nuevo blog con plantilla…*)
+La tarjeta **Blog** de la biblioteca (o *Archivo → Nuevo → Blog con plantilla…*)
 abre el selector: **286 plantillas originales**, con buscador y filtro por
 colección. Fichas con miniatura a la izquierda y la página de verdad, a escala,
 a la derecha. Clic para verla, doble clic o *Crear el blog* para usarla.
@@ -272,7 +272,7 @@ encima, o portada centrada sin foto.
 
 ## Capturar estilo de página
 
-*Archivo → Capturar estilo de página…* (o el botón del selector de plantillas):
+*Archivo → Nuevo → Capturar estilo de página…* (o el botón del selector de plantillas):
 se pega un enlace y weBlogger
 
 1. descarga el HTML, sus hojas CSS (con sus `@import`) y sus scripts;
@@ -305,7 +305,7 @@ escritos o leídos y los segundos. No sale mientras hay un diálogo esperando.
 
 ## Imprimir
 
-*Archivo → Imprimir…* (`Ctrl+P`, o el botón de la impresora en la barra) abre el cuadro de impresión propio de weBlogger, que habla directamente con el driver de la impresora en Windows, sin el cuadro del sistema:
+*Archivo → Imprimir → Imprimir…* (`Ctrl+P`, o el botón de la impresora en la barra) abre el cuadro de impresión propio de weBlogger, que habla directamente con el driver de la impresora en Windows, sin el cuadro del sistema:
 
 - **Impresora**: las de Windows con su estado (lista, sin tinta, poca tinta, sin papel, atasco, sin conexión…), su driver y su puerto. Los faxes van aparte.
 - **Ajustes del fabricante…** abre la ventana del propio driver (ahorro de tinta, modo foto, sin bordes… lo que tenga la impresora); lo que se cambie allí se guarda para esa impresora y se usa en cada impresión.
@@ -316,11 +316,11 @@ escritos o leídos y los segundos. No sale mientras hay un diálogo esperando.
 - **Páginas**: todas, un intervalo (`1-3, 5, 8-`), solo impares o solo pares (para dos caras a mano) y orden inverso; copias intercaladas; dos caras por el borde largo o el corto; ajustar a la zona imprimible o tamaño real.
 - **Vista previa**: el mismo PDF que se envía, dibujado igual, sobre la hoja elegida, con rayado en la franja que la impresora no puede pintar, el aviso si algo se corta, la resolución real, y la **tinta estimada** de cada página (cobertura y su equivalencia en páginas ISO/IEC 24711 del 5 %).
 
-La página se imprime a la resolución de la impresora con el lector de PDF de Windows, por franjas para no gastar memoria (`src-tauri/src/impresora.rs`). *Archivo → Cancelar la impresión en curso* la detiene; *Cuadro de Windows…* abre el de siempre. Fuera de Windows se usa el cuadro del sistema. Los documentos, publicaciones y periódicos salen a su tamaño de papel; un blog, en A4.
+La página se imprime a la resolución de la impresora con el lector de PDF de Windows, por franjas para no gastar memoria (`src-tauri/src/impresora.rs`). *Archivo → Imprimir → Cancelar la impresión en curso* la detiene; *Cuadro de Windows…* abre el de siempre. Fuera de Windows se usa el cuadro del sistema. Los documentos, publicaciones y periódicos salen a su tamaño de papel; un blog, en A4.
 
 ## PDF para imprenta
 
-*Archivo → PDF para imprenta…* (`Ctrl+Mayús+P`, también el primero de *Exportar*)
+*Archivo → Imprimir → PDF para imprenta…* (`Ctrl+Mayús+P`, también el primero de *Exportar*)
 prepara un PDF para rotativa o imprenta digital:
 
 - **Formato final y sangrado** de 3, 4 o 5 mm. Cada hoja mide el formato más el

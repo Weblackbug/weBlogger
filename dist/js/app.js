@@ -640,29 +640,39 @@
   WB.ui.setMenus([
     {
       label: 'Archivo', items: [
-        { icon: 'ic-para', label: 'Nuevo documento', accel: 'Ctrl+N', action: 'new-doc' },
-        { icon: 'ic-para', label: 'Nuevo documento con título…', action: 'blank:documento' },
-        { icon: 'ic-new', label: 'Nueva edición: periódico o revista…', accel: 'Ctrl+Mayús+N', action: 'edition' },
-        { icon: 'ic-cards', label: 'Nueva publicación en blanco (estilo Publisher)', action: 'blank:publisher' },
-        { icon: 'ic-book', label: 'Nuevo de un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
-        { icon: 'ic-globe', label: 'Nuevo blog con plantilla… (' + WB.TEMPLATES.length + ')', action: 'templates' },
-        { icon: 'ic-sparkle', label: 'Capturar estilo de página…', action: 'capture' },
-        { icon: 'ic-open', label: 'Abrir archivo… (Word, PDF, RTF, texto…)', accel: 'Ctrl+O', action: 'open-file' },
-        { icon: 'ic-book', label: 'Biblioteca', accel: 'Ctrl+Mayús+O', action: 'library' },
-        { icon: 'ic-open', label: 'Abrir una carpeta de artículo…', action: 'open-folder' },
+        { icon: 'ic-new', label: 'Nuevo', sub: function () { return [
+          { icon: 'ic-para', label: 'Documento en blanco', accel: 'Ctrl+N', action: 'new-doc' },
+          { icon: 'ic-para', label: 'Documento con título…', action: 'blank:documento' },
+          { icon: 'ic-cards', label: 'Publicación en blanco (estilo Publisher)…', action: 'blank:publisher' },
+          { icon: 'ic-masthead', label: 'Periódico o revista…', accel: 'Ctrl+Mayús+N', action: 'edition' },
+          { icon: 'ic-book', label: 'De un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
+          { icon: 'ic-globe', label: 'Blog con plantilla… (' + WB.TEMPLATES.length + ')', action: 'templates' },
+          { sep: true },
+          { icon: 'ic-sparkle', label: 'Capturar estilo de página…', action: 'capture' }
+        ]; } },
+        { icon: 'ic-open', label: 'Abrir', sub: function () { return [
+          { icon: 'ic-open', label: 'Abrir archivo… (Word, PDF, RTF, texto…)', accel: 'Ctrl+O', action: 'open-file' },
+          { icon: 'ic-book', label: 'Biblioteca', accel: 'Ctrl+Mayús+O', action: 'library' },
+          { icon: 'ic-open', label: 'Abrir una carpeta de artículo…', action: 'open-folder' },
+          { sep: true },
+          { icon: 'ic-open', label: 'Abrir la carpeta del artículo', action: 'reveal-doc' },
+          { icon: 'ic-settings', label: 'Cambiar la carpeta de la biblioteca…', action: 'pick-root' }
+        ]; } },
         { sep: true },
         { icon: 'ic-save', label: 'Guardar', accel: 'Ctrl+S', action: 'save' },
         { icon: 'ic-saveas', label: 'Guardar como…', accel: 'Ctrl+Mayús+S', action: 'save-as' },
-        { icon: 'ic-print', label: 'Imprimir…', accel: 'Ctrl+P', action: 'print' },
-        { icon: 'ic-print', label: 'Cancelar la impresión en curso', action: 'print-cancel' },
-        { icon: 'ic-new', label: 'PDF para imprenta…', accel: 'Ctrl+Mayús+P', action: 'press' },
+        { sep: true },
+        { icon: 'ic-print', label: 'Imprimir', sub: function () { return [
+          { icon: 'ic-print', label: 'Imprimir…', accel: 'Ctrl+P', action: 'print' },
+          { icon: 'ic-new', label: 'PDF para imprenta…', accel: 'Ctrl+Mayús+P', action: 'press' },
+          { sep: true },
+          { icon: 'ic-print', label: 'Cancelar la impresión en curso', action: 'print-cancel' }
+        ]; } },
         { icon: 'ic-saveas', label: 'Exportar', need: 'doc', sub: function () { return WB.exp.FORMATS.map(function (f) { return { icon: f.icon, label: f.label, action: 'export:' + f.id }; }); } },
-        { sep: true },
-        { icon: 'ic-eye', label: 'Vista previa', accel: 'F5', action: 'preview' },
-        { icon: 'ic-globe', label: 'Abrir en el navegador', action: 'browser' },
-        { icon: 'ic-open', label: 'Abrir la carpeta del artículo', action: 'reveal-doc' },
-        { sep: true },
-        { icon: 'ic-settings', label: 'Cambiar la carpeta de la biblioteca…', action: 'pick-root' },
+        { icon: 'ic-eye', label: 'Vista previa', sub: function () { return [
+          { icon: 'ic-eye', label: 'Vista previa', accel: 'F5', action: 'preview' },
+          { icon: 'ic-globe', label: 'Abrir en el navegador', action: 'browser' }
+        ]; } },
         { sep: true },
         { icon: 'ic-exit', label: 'Salir', accel: 'Alt+F4', action: 'exit' }
       ]
@@ -685,37 +695,43 @@
     { label: 'Insertar', items: insertItems },
     {
       label: 'Formato', items: [
-        { label: 'Negrita', accel: 'Ctrl+B', action: 'fmt:bold' },
-        { label: 'Cursiva', accel: 'Ctrl+I', action: 'fmt:italic' },
-        { label: 'Subrayado', accel: 'Ctrl+U', action: 'fmt:underline' },
-        { label: 'Tachado', action: 'fmt:strikeThrough' },
-        { sep: true },
-        { icon: 'ic-link', label: 'Enlace…', accel: 'Ctrl+K', action: 'link' },
-        { icon: 'ic-symbol', label: 'Símbolos…', action: 'symbols' },
-        { sep: true },
-        { icon: 'ic-sparkle', label: 'Efecto de texto', need: 'text', sub: function () { return WB.TEXT_FX.map(function (f) { return { label: f.name, action: 'fx:' + f.id }; }); } },
-        { icon: 'ic-sparkle', label: 'Texto artístico (curvado, 3D)', action: 'art' },
-        { sep: true },
-        { icon: 'ic-para', label: 'Párrafo: sangría, espaciado, interlineado…', action: 'para-dialog', need: 'doc' },
-        { label: 'Aumentar la sangría', action: 'indent:in', need: 'doc' },
-        { label: 'Reducir la sangría', action: 'indent:out', need: 'doc' },
-        { icon: 'ic-palette', label: 'Color y tipo de hoja…', action: 'sheet-style', need: 'doc' },
-        { sep: true },
-        { icon: 'ic-box', label: 'Formas y esquemas…', action: 'shape-pick', need: 'pub' },
-        { icon: 'ic-link', label: 'Conectar dos formas con una flecha', action: 'shape-connect:elbow', need: 'pub' },
-        { icon: 'ic-para', label: 'Estilos de párrafo…', action: 'para-styles', need: 'doc' },
-        { icon: 'ic-plus', label: 'Nuevo estilo a partir del párrafo…', action: 'para-style-new', need: 'doc' },
-        { icon: 'ic-dropcap', label: 'Letra capital…', action: 'drop-cap', need: 'doc' },
-        { icon: 'ic-link', label: 'Cuadros de texto enlazados', need: 'pub', sub: function () { return [
-          { label: 'Enlazar con otro cuadro…', action: 'story-link' },
-          { label: 'Seguir en una página nueva', action: 'story-newpage' },
-          { label: 'Romper el enlace', action: 'story-unlink' }
+        { icon: 'ic-font', label: 'Formato de texto', sub: function () { return [
+          { label: 'Negrita', accel: 'Ctrl+B', action: 'fmt:bold' },
+          { label: 'Cursiva', accel: 'Ctrl+I', action: 'fmt:italic' },
+          { label: 'Subrayado', accel: 'Ctrl+U', action: 'fmt:underline' },
+          { label: 'Tachado', action: 'fmt:strikeThrough' },
+          { sep: true },
+          { icon: 'ic-sparkle', label: 'Efecto de texto', need: 'text', sub: function () { return WB.TEXT_FX.map(function (f) { return { label: f.name, action: 'fx:' + f.id }; }); } },
+          { icon: 'ic-sparkle', label: 'Texto artístico (curvado, 3D)', action: 'art' },
+          { sep: true },
+          { icon: 'ic-link', label: 'Enlace…', accel: 'Ctrl+K', action: 'link' },
+          { icon: 'ic-symbol', label: 'Símbolos…', action: 'symbols' },
+          { sep: true },
+          { icon: 'ic-clear', label: 'Quitar el formato', action: 'fmt:removeFormat' }
         ]; } },
-        { sep: true },
-        { icon: 'ic-image', label: 'Ajuste del texto (imagen o marco)', sub: function () { return WB.wrapMenu()[0].sub(); } },
-        { icon: 'ic-redo', label: 'Girar (imagen o marco)', sub: function () { return WB.wrapMenu()[1].sub(); } },
-        { sep: true },
-        { icon: 'ic-clear', label: 'Quitar el formato', action: 'fmt:removeFormat' }
+        { icon: 'ic-para', label: 'Párrafo', need: 'doc', sub: function () { return [
+          { icon: 'ic-para', label: 'Sangría, espaciado, interlineado…', action: 'para-dialog', need: 'doc' },
+          { label: 'Aumentar la sangría', action: 'indent:in', need: 'doc' },
+          { label: 'Reducir la sangría', action: 'indent:out', need: 'doc' },
+          { sep: true },
+          { icon: 'ic-para', label: 'Estilos de párrafo…', action: 'para-styles', need: 'doc' },
+          { icon: 'ic-plus', label: 'Nuevo estilo a partir del párrafo…', action: 'para-style-new', need: 'doc' },
+          { icon: 'ic-dropcap', label: 'Letra capital…', action: 'drop-cap', need: 'doc' }
+        ]; } },
+        { icon: 'ic-palette', label: 'Color y tipo de hoja…', action: 'sheet-style', need: 'doc' },
+        { icon: 'ic-box', label: 'Formas y marcos', need: 'pub', sub: function () { return [
+          { icon: 'ic-box', label: 'Formas y esquemas…', action: 'shape-pick', need: 'pub' },
+          { icon: 'ic-link', label: 'Conectar dos formas con una flecha', action: 'shape-connect:elbow', need: 'pub' },
+          { sep: true },
+          { group: 'Cuadros de texto enlazados' },
+          { label: 'Enlazar con otro cuadro…', action: 'story-link', need: 'pub' },
+          { label: 'Seguir en una página nueva', action: 'story-newpage', need: 'pub' },
+          { label: 'Romper el enlace', action: 'story-unlink', need: 'pub' }
+        ]; } },
+        { icon: 'ic-image', label: 'Imagen y marco', sub: function () { return [
+          { icon: 'ic-image', label: 'Ajuste del texto', sub: function () { return WB.wrapMenu()[0].sub(); } },
+          { icon: 'ic-redo', label: 'Girar', sub: function () { return WB.wrapMenu()[1].sub(); } }
+        ]; } }
       ]
     },
     { label: 'Revisar', items: function () { return WB.reviewMenu(); } },
