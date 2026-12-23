@@ -634,6 +634,21 @@
   }
   document.addEventListener('keydown', nudge);
 
+  /** Cursor al final de un texto editable de la hoja, con el teclado en la
+      hoja (no en el menu o el panel desde el que se llego). */
+  function caretIn(el) {
+    var d = el.ownerDocument, w = d.defaultView;
+    if (!w) return;   // la hoja se cambio por otra mientras tanto
+    try { w.focus(); } catch (e) { /* nada */ }
+    try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    var r = d.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    var s = d.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
   function bindDoc() {
     var d = E.idoc;
     if (!d) return;
@@ -645,6 +660,22 @@
       // Mayus+clic y el recuadro de seleccion (js/grupos.js)
       if (F.onPointer && F.onPointer(ev, fr, t)) return;
       if (!fr || t.closest('[contenteditable="true"]')) return;
+      // dentro de un cuadro de texto, lejos del borde: se escribe, como en Word
+      // (el cuadro se mueve cogiendolo por el borde)
+      if (fr.matches('.pb-text') && !fr.matches('.pb-svgshape')) {
+        var rb = fr.getBoundingClientRect(), m = 7;
+        var inside = ev.clientX > rb.left + m && ev.clientX < rb.right - m && ev.clientY > rb.top + m && ev.clientY < rb.bottom - m;
+        var eds = fr.querySelectorAll('[contenteditable="true"]');
+        if (inside && eds.length) {
+          // el parrafo mas cercano al clic, o el ultimo
+          var best = eds[eds.length - 1];
+          for (var i = 0; i < eds.length; i++) { if (eds[i].getBoundingClientRect().bottom >= ev.clientY) { best = eds[i]; break; } }
+          ev.preventDefault();
+          if (E.sel !== fr && !fr.contains(E.sel)) E.select(fr);
+          caretIn(best);
+          return;
+        }
+      }
       drag(ev, fr, 'move', fr, false);
     });
     d.addEventListener('dragstart', function (ev) {
@@ -713,7 +744,11 @@
     E.select(fr, { scroll: !(place && place.dropped) });
     // un cuadro de texto nuevo esta vacio, con el cursor dentro: se escribe ya
     var first = fr.matches('.pb-text') ? fr.querySelector('[contenteditable="true"]') : null;
-    if (first && !first.textContent.trim()) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+    if (first && !first.textContent.trim()) {
+      caretIn(first);
+      // el menu o el panel desde el que se inserto pueden quedarse el teclado
+      requestAnimationFrame(function () { if (first.isConnected && (!first.ownerDocument.hasFocus() || first.ownerDocument.activeElement !== first)) caretIn(first); });
+    }
     return el;
   };
 

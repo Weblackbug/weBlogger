@@ -55,6 +55,7 @@
   <symbol id="ic-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></g></symbol>
   <symbol id="ic-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v7M14 11v7"/></g></symbol>
   <symbol id="ic-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></g></symbol>
+  <symbol id="ic-chevron-left" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M15 6l-6 6 6 6"/></g></symbol>
   <symbol id="ic-chevron-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M9 6l6 6-6 6"/></g></symbol>
   <symbol id="ic-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></g></symbol>
   <symbol id="ic-minus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14"/></g></symbol>
@@ -155,8 +156,9 @@
   <!-- ---------- barra de herramientas ---------- -->
   <div id="toolbar" class="toolbar" role="toolbar" aria-label="Archivo y vista">
     <div class="tool-group">
-      <button class="icon-btn" type="button" data-action="new" title="Nuevo artículo (Ctrl+N)"><svg viewBox="0 0 24 24"><use href="#ic-new"></use></svg></button>
-      <button class="icon-btn" type="button" data-action="library" title="Biblioteca de artículos (Ctrl+O)"><svg viewBox="0 0 24 24"><use href="#ic-book"></use></svg></button>
+      <button class="icon-btn" type="button" data-action="new" title="Nuevo: documento, publicación, periódico, blog…"><svg viewBox="0 0 24 24"><use href="#ic-new"></use></svg></button>
+      <button class="icon-btn" type="button" data-action="open-file" title="Abrir archivo: Word, PDF, RTF, texto… (Ctrl+O)"><svg viewBox="0 0 24 24"><use href="#ic-open"></use></svg></button>
+      <button class="icon-btn" type="button" data-action="library" title="Biblioteca de artículos (Ctrl+Mayús+O)"><svg viewBox="0 0 24 24"><use href="#ic-book"></use></svg></button>
       <button class="icon-btn" type="button" data-action="save" title="Guardar (Ctrl+S)"><svg viewBox="0 0 24 24"><use href="#ic-save"></use></svg></button>
       <button class="icon-btn only-editor" type="button" data-action="print" title="Imprimir (Ctrl+P)"><svg viewBox="0 0 24 24"><use href="#ic-print"></use></svg></button>
     </div>
@@ -269,20 +271,9 @@
       <button class="icon-btn glyph" type="button" data-pfmt="outdent" title="Reducir la sangría">⇤</button>
       <button class="icon-btn glyph" type="button" data-pfmt="indent" title="Aumentar la sangría (12,5 mm)">⇥</button>
       <button class="icon-btn glyph" type="button" data-pfmt="dialog" title="Párrafo: sangría, espaciado, interlineado y separación de letras…">¶</button>
+      <button class="icon-btn glyph pf-track" type="button" data-pfmt="track" title="Espacio entre letras: juntar o separar las letras del texto marcado (o del párrafo)">A<small>↔</small>A</button>
     </div>
-    <label class="tool-field" title="Separación de letras">
-      <select id="fmtTrack" aria-label="Separación de letras">
-        <option value="">Letras…</option>
-        <option value="-0.06em">Muy juntas</option>
-        <option value="-0.03em">Juntas</option>
-        <option value="normal">Normal</option>
-        <option value="0.03em">Separadas</option>
-        <option value="0.08em">Muy separadas</option>
-        <option value="0.15em">Espaciadas</option>
-        <option value="0.3em">E s p a c i a d a s</option>
-      </select>
-    </label>
-    <label class="tool-field" title="Efectos de texto"><select id="fmtFx" aria-label="Efecto de texto"></select></label>
+    <button class="tool-field fx-btn" id="fmtFx" type="button" aria-haspopup="true" aria-expanded="false" title="Efectos de texto: sobre lo marcado o el párrafo entero">Efectos<svg viewBox="0 0 24 24"><use href="#ic-chevron-down"></use></svg></button>
     <div class="tool-group">
       <button class="icon-btn" type="button" data-fmt="symbols" title="Símbolos"><svg viewBox="0 0 24 24"><use href="#ic-symbol"></use></svg></button>
       <button class="icon-btn" type="button" data-fmt="clear" title="Quitar el formato"><svg viewBox="0 0 24 24"><use href="#ic-clear"></use></svg></button>
@@ -443,11 +434,16 @@
 <script src="./js/cadenas.js"></script>
 <script src="./js/estilos-parrafo.js"></script>
 <script src="./js/tiradores.js"></script>
+<script src="./js/seleccion.js"></script>
 <script src="./js/hoja.js"></script>
 <script src="./js/parrafo.js"></script>
 <script src="./js/formas.js"></script>
+<script src="./js/imprimir.js"></script>
 <script src="./js/tipos.js"></script>
+<script src="./js/importar.js"></script>
+<script src="./js/ortografia.js"></script>
 <script src="./js/zoom.js"></script>
+<script src="./js/pasar.js"></script>
 <script src="./js/actualizar.js"></script>
 <script src="./js/disponible.js"></script>
 <script src="./js/ocupado.js"></script>

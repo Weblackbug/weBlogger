@@ -121,6 +121,7 @@
   function clsOf(el) { var m = /(?:^|\s)ps-([\w-]+)/.exec(el.className || ''); return m ? m[1] : ''; }
 
   function apply(id, el) {
+    if (!el && WB.multi && WB.multi.on()) { WB.multi.each(function (h) { apply(id, h); }); return E.sel; }
     el = el || target();
     if (!el) { WB.ui.status('pon antes el cursor en un párrafo o un título'); return null; }
     var st = id ? byId(id) : null;

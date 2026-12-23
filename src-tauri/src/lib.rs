@@ -7,6 +7,8 @@
 mod imprenta;
 mod captura;
 mod actualizar;
+mod impresora;
+mod idiomas;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -480,13 +482,45 @@ fn clean_pages(folder: String, keep_sources: u32, keep_root: u32) -> Result<(), 
     Ok(())
 }
 
-/// Archivo .weblog con el que se ha abierto la aplicacion (doble clic en el
-/// explorador), si lo hay.
+/// Lo que weBlogger sabe abrir (js/importar.js).
+const OPEN_EXT: &[&str] = &[
+    "weblog", "docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "html", "htm", "xhtml", "md", "markdown",
+    "mdown", "txt", "text", "csv", "log", "pdf", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif",
+];
+
+fn can_open(path: &str) -> bool {
+    let ext = Path::new(path).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    OPEN_EXT.contains(&ext.as_str()) && Path::new(path).is_file()
+}
+
+/// Archivo con el que se ha abierto la aplicacion (doble clic en un .weblog
+/// o «Abrir con» desde el explorador), si lo hay.
 #[tauri::command]
 fn startup_file() -> Option<String> {
-    std::env::args()
-        .skip(1)
-        .find(|a| a.to_lowercase().ends_with(".weblog") && Path::new(a).is_file())
+    std::env::args().skip(1).find(|a| can_open(a))
+}
+
+/// Dialogo «abrir» del sistema, con los formatos que se saben leer.
+#[tauri::command]
+async fn pick_open(start: Option<String>) -> Option<String> {
+    let mut dlg = rfd::AsyncFileDialog::new()
+        .set_title("weBlogger - abrir archivo")
+        .add_filter("Todos los que se pueden abrir", OPEN_EXT)
+        .add_filter("Word (.docx)", &["docx", "docm", "dotx", "dotm"])
+        .add_filter("OpenDocument (.odt)", &["odt", "ott", "fodt"])
+        .add_filter("Texto enriquecido (.rtf)", &["rtf"])
+        .add_filter("PDF", &["pdf"])
+        .add_filter("Página web (.html)", &["html", "htm", "xhtml"])
+        .add_filter("Markdown (.md)", &["md", "markdown", "mdown"])
+        .add_filter("Texto (.txt)", &["txt", "text", "csv", "log"])
+        .add_filter("Imágenes", &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif"])
+        .add_filter("weBlogger (.weblog)", &["weblog"]);
+    if let Some(s) = start {
+        if Path::new(&s).is_dir() {
+            dlg = dlg.set_directory(s);
+        }
+    }
+    dlg.pick_file().await.map(|h| h.path().to_string_lossy().into_owned())
 }
 
 /// Dialogo «guardar como» del sistema, para las exportaciones.
@@ -561,6 +595,8 @@ pub(crate) fn print_html_file(html_path: &Path, pdf_path: &Path) -> Result<(), S
     let n = RUN.fetch_add(1, Ordering::Relaxed);
     let profile = std::env::temp_dir().join(format!("weblogger-pdf-{}-{n}", std::process::id()));
     let _ = fs::remove_file(pdf_path);
+    // sin esto el PDF no partiria palabras: el perfil es nuevo cada vez
+    idiomas::seed_hyphens(&profile);
 
     let mut cmd = std::process::Command::new(browser);
     cmd.arg("--headless=new")
@@ -714,10 +750,30 @@ pub fn run() {
             path_exists,
             remove_article,
             pick_folder,
+            pick_open,
             pick_save,
             remove_page,
             export_pdf,
             export_press_pdf,
+            impresora::printers_list,
+            impresora::printer_caps,
+            impresora::printer_apply,
+            impresora::printer_dialog,
+            impresora::print_pdf_info,
+            impresora::print_pdf_page,
+            impresora::print_run,
+            impresora::print_cancel,
+            impresora::print_prepare,
+            impresora::print_release,
+            impresora::printer_web,
+            idiomas::spell_langs,
+            idiomas::spell_get,
+            idiomas::spell_check,
+            idiomas::spell_suggest,
+            idiomas::spell_fix,
+            idiomas::spell_words,
+            idiomas::spell_add,
+            idiomas::spell_remove,
             open_external,
             set_dirty,
             win_fullscreen,

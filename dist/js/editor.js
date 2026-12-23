@@ -36,7 +36,6 @@
       E.sel = null;
       d.documentElement.lang = WB.doc.s.editLang;
       d.documentElement.setAttribute('data-theme', E.pageTheme);
-      d.getElementById('wb-base').textContent = WB.tpl.css;
       d.getElementById('wb-ed').textContent = WB.tpl.edcss;
       d.body.innerHTML = bodyHtml;
       bind();
@@ -56,8 +55,7 @@
   E.applyVars = function () {
     if (!d) return;
     d.getElementById('wb-vars').textContent = WB.doc.varsCss();
-    d.getElementById('wb-custom').textContent = WB.doc.s.customCss || '';
-    d.getElementById('wb-format').textContent = WB.doc.formatCss();
+    pageCss();
     if (WB.doc.s.format) d.documentElement.setAttribute('data-wb-format', WB.doc.s.format);
     else d.documentElement.removeAttribute('data-wb-format');
     if (WB.styles) WB.styles.attrs(d.documentElement, WB.doc.s);
@@ -528,7 +526,9 @@
       if (fig) WB.img.setSrc(fig.querySelector('img'), url);
       return;
     }
-    var host = hostOf(ev.target);
+    // con varios parrafos marcados, el cursor queda en el que se pega
+    var at = d.getSelection().anchorNode;
+    var host = hostOf(ev.target) || hostOf(at);
     if (!host) return;
     var text = cd.getData('text/plain').replace(/\r/g, '');
     var paras = text.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
@@ -632,7 +632,44 @@
     });
     d.addEventListener('mouseleave', function () { ovHover.hidden = true; });
 
+    /* Una imagen se mueve cogiendola directamente. El arrastre del navegador
+       la entregaria como un archivo nuevo y se insertaria una copia: se anula. */
+    var ownDrag = false, draggedAt = 0;
+    d.addEventListener('pointerdown', function (ev) {
+      ownDrag = false;
+      var t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+      if (ev.button !== 0 || !t || t.tagName !== 'IMG' || t.closest('.pb-frame')) return;
+      var el = blockOf(t);
+      if (!el || !E.isFree(el) || kindOf(el) !== 'content') return;
+      var type = WB.typeOf(el);
+      E.startDrag(ev, {
+        kind: 'content', label: type ? type.name : 'Imagen', el: el, inPage: true,
+        onDrop: function (place) {
+          draggedAt = Date.now();
+          E.moveTo(el, place);
+        }
+      });
+    });
+    d.addEventListener('dragstart', function (ev) {
+      ownDrag = true;
+      var t = ev.target.nodeType === 1 ? ev.target : ev.target.parentElement;
+      if (t && (t.tagName === 'IMG' || t.closest('figure'))) ev.preventDefault();
+    });
+    d.addEventListener('dragend', function () { ownDrag = false; });
+    // al soltarla no cuenta como un clic en lo que haya debajo
+    ['click', 'dblclick'].forEach(function (k) {
+      d.addEventListener(k, function (ev) {
+        if (Date.now() - draggedAt < 250) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+      }, true);
+    });
+
     d.addEventListener('mousedown', function (ev) {
+      // sin esto, arrastrar una imagen iria marcando el texto por el que pasa
+      if (ev.button === 0 && ev.target.tagName === 'IMG' && !ev.target.closest('.pb-frame')) {
+        ev.preventDefault();
+        var a = d.activeElement;
+        if (a && a !== d.body && a.blur) a.blur();
+      }
       setTyping(false);
       WB.ui.closeMenus();
       E.select(blockOf(ev.target));
@@ -711,6 +748,7 @@
       if (!ev.dataTransfer || !ev.dataTransfer.files.length) return;
       ev.preventDefault();
       ovDrop.hidden = true;
+      if (ownDrag) { ownDrag = false; return; }   // algo de la propia pagina, no un archivo
       var f = frame.getBoundingClientRect();
       var place = dropTarget('content', ev.clientX + f.left, ev.clientY + f.top, null);
       // soltar un archivo encima de una imagen la sustituye
@@ -776,6 +814,15 @@
     }
 
     var before = null;
+    // en columnas manda el bloque que hay bajo el puntero, no solo la altura
+    var under = kind === 'section' ? null : d.elementFromPoint(x, y);
+    while (under && under.parentElement !== container) under = under.parentElement;
+    if (under && under !== moving && kids.indexOf(under) > -1) {
+      var ur = under.getBoundingClientRect();
+      before = y < ur.top + ur.height / 2 ? under : under.nextElementSibling;
+      if (before === moving && moving) before = moving.nextElementSibling;
+      return { container: container, before: before, line: lineAt(container, before), pt: { x: x, y: y } };
+    }
     for (var i = 0; i < kids.length; i++) {
       if (kids[i] === moving) continue;
       var r2 = kids[i].getBoundingClientRect();
@@ -805,45 +852,54 @@
   /**
    * Arrastre con el puntero, igual para un elemento nuevo del catalogo y para
    * mover un bloque que ya esta en la pagina.
-   * o: { kind, label, el (bloque a mover), onDrop(place), onClick() }
+   * o: { kind, label, el (bloque a mover), onDrop(place), onClick(), inPage }
+   * inPage: el puntero se ha pulsado dentro de la pagina (otra ventana, con sus
+   * propias coordenadas), no en la barra ni en el catalogo.
    */
   E.startDrag = function (ev, o) {
     if (ev.button !== 0 || !d) return;
     var sx = ev.clientX, sy = ev.clientY;
-    var place = null;
+    var place = null, win = o.inPage ? frame.contentWindow : window;
 
     function move(e) {
+      // el boton se solto fuera de la ventana
+      if (o.inPage && !e.buttons) { up(e); return; }
       if (!dragging) {
         if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 6) return;
         dragging = true;
-        document.body.classList.add('is-dragging');
+        document.body.classList.add(o.inPage ? 'is-dragging-in' : 'is-dragging');
+        if (o.inPage) d.documentElement.style.cursor = 'grabbing';
         ghost.textContent = o.label;
         ghost.hidden = false;
         ovHover.hidden = true;
       }
-      ghost.style.left = (e.clientX + 14) + 'px';
-      ghost.style.top = (e.clientY + 12) + 'px';
-      place = dropTarget(o.kind, e.clientX, e.clientY, o.el || null);
+      var f = o.inPage ? frame.getBoundingClientRect() : { left: 0, top: 0 };
+      var x = e.clientX + f.left, y = e.clientY + f.top;
+      ghost.style.left = (x + 14) + 'px';
+      ghost.style.top = (y + 12) + 'px';
+      place = dropTarget(o.kind, x, y, o.el || null);
       showDrop(place);
     }
 
-    function up() {
-      window.removeEventListener('pointermove', move, true);
-      window.removeEventListener('pointerup', up, true);
-      window.removeEventListener('pointercancel', up, true);
+    function up(e) {
+      win.removeEventListener('pointermove', move, true);
+      win.removeEventListener('pointerup', up, true);
+      win.removeEventListener('pointercancel', up, true);
+      if (e && e.type === 'pointercancel') place = null;
       var was = dragging;
       dragging = false;
-      document.body.classList.remove('is-dragging');
+      document.body.classList.remove('is-dragging', 'is-dragging-in');
+      if (o.inPage && d) d.documentElement.style.cursor = '';
       ghost.hidden = true;
       ovDrop.hidden = true;
       if (!was) { if (o.onClick) o.onClick(); return; }
       if (place) { place.dropped = true; o.onDrop(place); }
     }
 
-    window.addEventListener('pointermove', move, true);
-    window.addEventListener('pointerup', up, true);
-    window.addEventListener('pointercancel', up, true);
-    ev.preventDefault();
+    win.addEventListener('pointermove', move, true);
+    win.addEventListener('pointerup', up, true);
+    win.addEventListener('pointercancel', up, true);
+    if (!o.inPage) ev.preventDefault();
   };
 
   /** Mueve un bloque existente al hueco indicado. */
@@ -888,12 +944,68 @@
   E.setWidth = function (px, extra) {
     E.baseW = px || 0;
     E.baseExtra = extra || 0;
-    if (px) px = Math.round(px * E.zoom) + (extra || 0);
-    stage.style.setProperty('--page-w', px ? px + 'px' : '100%');
-    stage.dataset.device = px ? 'narrow' : 'full';
     E.device = E.baseW;
+    layout();
     setTimeout(E.refresh, 60);
   };
+
+  /**
+   * La pagina se compone siempre a su ancho de 100 % y el zoom solo la amplia
+   * o la reduce: los renglones y las columnas no cambian. Si ampliada no cabe,
+   * se desplaza a lo ancho.
+   */
+  function layout() {
+    var px, html = d && d.defaultView && d.body ? d.documentElement : null;
+    if (stage.classList.contains('is-sheet')) {
+      // la hoja ya lleva su ancho en mm (edicion.js)
+      px = E.baseW ? Math.round(E.baseW * E.zoom) + E.baseExtra : 0;
+      if (html) html.style.width = html.style.overflow = '';
+    } else {
+      px = E.baseW;
+      if (html) {
+        html.style.overflow = 'auto scroll';
+        var bar = Math.max(0, Math.round(d.defaultView.innerWidth - html.clientWidth));
+        var w = E.baseW || stage.clientWidth - bar;
+        html.style.width = w + 'px';
+        // 2: el borde del marco estrecho
+        px = E.baseW || E.zoom < 1 ? Math.ceil(w * E.zoom) + bar + (stage.classList.contains('is-paper') ? 0 : 2) : 0;
+      }
+    }
+    stage.style.setProperty('--page-w', px ? px + 'px' : '100%');
+    stage.dataset.device = px ? 'narrow' : 'full';
+    pageCss();
+  }
+
+  /**
+   * El CSS de la pagina para el editor. Los @media de ancho y las unidades vw
+   * y vh miran el tamano del marco, que cambia con el zoom: aqui se resuelven
+   * con el de la pagina a 100 %. Lo que se guarda y se exporta no se toca.
+   */
+  function viewCss(css) {
+    var W = E.baseW || stage.clientWidth, H = stage.clientHeight;
+    var unit = { vw: W, vh: H, vmin: Math.min(W, H), vmax: Math.max(W, H) };
+    return String(css || '').replace(/@media[^{]*\{/g, function (q) {
+      return q.replace(/\(\s*(min|max)-width\s*:\s*([\d.]+)(px|r?em)\s*\)/g, function (m, side, n, u) {
+        var lim = parseFloat(n) * (u === 'px' ? 1 : 16);
+        return (side === 'max' ? W <= lim : W >= lim) ? '(min-width: 0px)' : '(max-width: 0px)';
+      });
+    }).replace(/(^|[^\w.#\/+-])(-?\d*\.?\d+)[sld]?(vw|vh|vmin|vmax)\b/g, function (m, pre, n, u) {
+      return pre + Math.round(parseFloat(n) * unit[u] * 10) / 1000 + 'px';
+    });
+  }
+
+  function pageCss() {
+    if (!d || !WB.doc.s) return;
+    [['wb-base', WB.tpl.css], ['wb-format', WB.doc.formatCss()], ['wb-custom', WB.doc.s.customCss]].forEach(function (x) {
+      var st = d.getElementById(x[0]), css = viewCss(x[1]);
+      if (st && st.textContent !== css) st.textContent = css;
+    });
+  }
+
+  // al cambiar la ventana cambia el ancho de las paginas que lo ocupan todo
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { requestAnimationFrame(function () { if (d) layout(); }); }).observe(stage);
+  }
 
   E.setPageTheme = function (t) {
     E.pageTheme = t === 'dark' ? 'dark' : 'light';

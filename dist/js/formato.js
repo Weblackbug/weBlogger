@@ -22,11 +22,14 @@
     return node ? node.closest('[contenteditable="true"]') : null;
   }
 
+  function multi() { return !!(WB.multi && WB.multi.on()); }
+
   /** La seleccion recordada, solo si sigue viva y dentro del bloque que el
       usuario tiene seleccionado: al pasar a otro bloque deja de valer. */
   function live() {
     var d = doc();
     if (!d || !saved || !d.body.contains(saved.commonAncestorContainer)) return null;
+    if (multi()) return saved;      // varios parrafos marcados (js/seleccion.js)
     if (!E.sel || !E.sel.contains(saved.commonAncestorContainer)) return null;
     return saved;
   }
@@ -51,6 +54,7 @@
   function textTarget() {
     var d = doc();
     if (!d) return null;
+    if (multi()) return WB.multi.hosts()[0] || E.sel;
     var r = live();
     if (r) {
       var h = hostAt(r.commonAncestorContainer);
@@ -117,11 +121,13 @@
 
   /**
    * Estilo en linea cualquiera. Con texto marcado lo envuelve en un <span>;
-   * sin el, se aplica al bloque seleccionado.
+   * sin el, se aplica al bloque seleccionado. `style` puede ser una funcion
+   * (elemento, enLinea) que lo ponga ella.
    */
   F.span = function (style) {
     var d = doc();
     if (!d) return;
+    var put = typeof style === 'function' ? style : function (el) { Object.assign(el.style, style); };
     if (style.fontFamily) {
       var m = /'([^']+)'/.exec(style.fontFamily);
       if (m) E.ensureFonts([m[1]]);
@@ -129,7 +135,7 @@
     if (!hasRange()) {
       var el = textTarget();
       if (!el) { WB.ui.status('selecciona antes un texto o un bloque'); return; }
-      Object.assign(el.style, style);
+      put(el, false);
       E.changed();
       WB.panels.renderProps();
       return;
@@ -163,7 +169,7 @@
         par.insertBefore(sp, t);
         sp.appendChild(t);
       }
-      Object.assign(sp.style, style);
+      put(sp, true);
       spans.push(sp);
     });
     if (spans.length) {
@@ -182,7 +188,7 @@
   F.block = function (style) {
     var el = textTarget();
     if (!el) { WB.ui.status('selecciona antes un texto'); return; }
-    Object.assign(el.style, style);
+    (multi() ? WB.multi.hosts() : [el]).forEach(function (h) { Object.assign(h.style, style); });
     E.changed();
     sync();
     WB.panels.renderProps();
@@ -190,20 +196,7 @@
 
   /** Efecto de texto (sombra, 3D, neon...) sobre seleccion o bloque. */
   F.effect = function (id) {
-    var fx = WB.TEXT_FX.filter(function (f) { return f.id === id; })[0];
-    if (!fx) return;
-    var clear = {};
-    WB.TEXT_FX_PROPS.forEach(function (p) { clear[p] = ''; });
-    if (!hasRange()) {
-      var el = textTarget();
-      if (!el) return;
-      Object.assign(el.style, clear, fx.css);
-      E.changed();
-      WB.panels.renderProps();
-    } else {
-      // primero se limpia el efecto anterior: si no, se acumulan
-      F.span(Object.assign(clear, fx.css));
-    }
+    F.span(function (el, inline) { WB.applyFx(el, id, inline); });
   };
 
   /** Cambia la etiqueta de un bloque de texto conservando su contenido. */
@@ -228,6 +221,7 @@
   };
 
   F.paragraph = function (kind, el) {
+    if (!el && multi()) { WB.multi.each(function (h) { F.paragraph(kind, h); }); return; }
     el = el || textTarget();
     if (el && !/^(P|H2|H3|H4)$/.test(el.tagName)) el = E.sel;
     // solo parrafos y titulos sueltos: los que forman parte de un bloque
@@ -244,6 +238,18 @@
     var d = doc();
     var el = E.sel;
     if (!d) return;
+    if (multi()) {
+      // los parrafos marcados pasan a ser los puntos de una sola lista
+      var ps = WB.multi.hosts().filter(function (h) { return h.tagName === 'P'; });
+      if (!ps.length) { WB.ui.status('marca párrafos que no sean ya una lista'); return; }
+      WB.multi.leave();
+      var many = d.createElement(tag);
+      ps[0].before(many);
+      ps.forEach(function (p) { var i = d.createElement('li'); i.innerHTML = p.innerHTML; many.appendChild(i); p.remove(); });
+      E.commit('lista creada');
+      E.select(many);
+      return;
+    }
     if (el && el.tagName === 'LI') el = el.parentElement;
     if (el && el.closest('.toc-list, .nav-links, .site-header, .site-footer, .np-ranking')) {
       WB.ui.status('las listas se ponen en el cuerpo del artículo');
@@ -330,7 +336,7 @@
   var inSize = document.getElementById('fmtSize');
   var selPara = document.getElementById('fmtPara');
   var selLine = document.getElementById('fmtLine');
-  var selFx = document.getElementById('fmtFx');
+  var btnFx = document.getElementById('fmtFx');
   var inColor = document.getElementById('fmtColor');
   var inHilite = document.getElementById('fmtHilite');
 
@@ -350,14 +356,53 @@
     WB.FONTS.forEach(function (f) { if (f.cat === c) opt(g, f.name, f.name); });
     selFont.appendChild(g);
   });
-  WB.TEXT_FX.forEach(function (f) { opt(selFx, f.id, f.id === 'none' ? 'Efecto…' : f.name); });
 
   selFont.addEventListener('change', function () {
     F.span({ fontFamily: selFont.value ? WB.fontStack(selFont.value) : '' });
   });
   selPara.addEventListener('change', function () { F.paragraph(selPara.value); });
   selLine.addEventListener('change', function () { F.block({ lineHeight: selLine.value }); });
-  selFx.addEventListener('change', function () { F.effect(selFx.value); selFx.value = 'none'; });
+
+  /* Efectos: un panel con cada uno pintado sobre una muestra. */
+  var fxPop = null;
+  function closeFx() {
+    if (!fxPop) return;
+    fxPop.remove();
+    fxPop = null;
+    btnFx.setAttribute('aria-expanded', 'false');
+  }
+  function openFx() {
+    fxPop = document.createElement('div');
+    fxPop.className = 'fx-pop';
+    // el texto del articulo no pierde la seleccion
+    fxPop.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+    var root = doc() && doc().defaultView.getComputedStyle(doc().documentElement);
+    ['--accent', '--accent-2'].forEach(function (v) { if (root && root.getPropertyValue(v)) fxPop.style.setProperty('--page' + v.slice(2), root.getPropertyValue(v)); });
+    WB.TEXT_FX.forEach(function (f) {
+      var b = document.createElement('button'), box = document.createElement('span'), s = document.createElement('span'), n = document.createElement('span');
+      b.type = 'button'; b.className = 'fx-card'; b.dataset.fx = f.id;
+      box.className = 'fx-box'; s.className = 'fx-sample'; n.className = 'fx-name';
+      s.textContent = f.id === 'vertical' ? 'Abc' : 'Texto';
+      WB.applyFx(s, f.id, true);
+      s.style.display = 'inline-block';
+      n.textContent = f.name;
+      box.appendChild(s); b.appendChild(box); b.appendChild(n);
+      b.addEventListener('click', function () { closeFx(); F.effect(f.id); WB.ui.status(f.id === 'none' ? 'efecto quitado' : 'efecto: ' + f.name.toLowerCase()); });
+      fxPop.appendChild(b);
+    });
+    document.body.appendChild(fxPop);
+    var r = btnFx.getBoundingClientRect(), w = fxPop.offsetWidth;
+    fxPop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    fxPop.style.top = r.bottom + 6 + 'px';
+    fxPop.style.maxHeight = window.innerHeight - r.bottom - 16 + 'px';
+    btnFx.setAttribute('aria-expanded', 'true');
+  }
+  btnFx.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+  btnFx.addEventListener('click', function () { if (fxPop) closeFx(); else openFx(); });
+  document.addEventListener('pointerdown', function (ev) { if (fxPop && !fxPop.contains(ev.target) && !btnFx.contains(ev.target)) closeFx(); }, true);
+  document.addEventListener('keydown', function (ev) { if (fxPop && ev.key === 'Escape') { ev.stopPropagation(); closeFx(); } }, true);
+  window.addEventListener('resize', closeFx);
+  F.closeFx = closeFx;
   inSize.addEventListener('change', function () {
     var n = parseFloat(inSize.value);
     F.span({ fontSize: n > 0 ? n + 'px' : '' });
@@ -426,7 +471,7 @@
       ribbon.title = on ? '' : 'Haz clic en un texto del artículo para darle formato';
     }
     if (WB.avail) WB.avail.refresh();
-    if (!on || !el) return;
+    if (!on || !el || !d.defaultView) return;   // el documento se acaba de cambiar
     var node = live() ? saved.startContainer : el;
     if (node.nodeType !== 1) node = node.parentElement;
     var cs = d.defaultView.getComputedStyle(node || el);

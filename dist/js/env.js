@@ -65,6 +65,7 @@ window.WB = {};
       del.forEach(function (k) { localStorage.removeItem(k); });
     },
     pick_folder: function () { return null; },
+    pick_open: function () { return null; },
     clean_pages: function () {},
     startup_file: function () { return null; },
     pick_save: function (a) { return '/weBlogger/exportado/' + a.name; },

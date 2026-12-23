@@ -229,9 +229,7 @@
           chg();
         }),
       fSelect('Efecto', WB.TEXT_FX.map(function (f) { return [f.id, f.name]; }), 'none', function (v) {
-        var fx = WB.TEXT_FX.filter(function (f) { return f.id === v; })[0];
-        WB.TEXT_FX_PROPS.forEach(function (p) { el.style[p] = ''; });
-        Object.assign(el.style, fx.css);
+        WB.applyFx(el, v);
         chg();
       })
     ], true);

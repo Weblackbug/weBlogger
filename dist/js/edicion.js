@@ -174,6 +174,28 @@
   overlay.insertBefore(guides, overlay.firstChild);
   var paperView = false;
 
+  function barOf(d) { return Math.max(0, Math.round(d.defaultView.innerWidth - d.documentElement.clientWidth)); }
+
+  /**
+   * El marco, tan alto como la hoja: si cabe entera (zoom pequeño) no queda
+   * mesa gris debajo ni barra de desplazamiento; si no cabe, ocupa el alto.
+   */
+  E.fitSheet = function () {
+    var d = E.idoc, on = !!(d && d.defaultView && d.body && pub.medium === 'periodico' && isSheet());
+    if (!on) { stage.style.removeProperty('--page-h'); return; }
+    var html = d.documentElement, cs = getComputedStyle(stage);
+    var h = Math.ceil(d.body.getBoundingClientRect().height);
+    var room = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (!h || room <= 0) return;
+    var fits = h <= room, was = html.hasAttribute('data-wb-fits');
+    stage.style.setProperty('--page-h', fits ? h + 'px' : '100%');
+    if (fits === was) return;
+    html.toggleAttribute('data-wb-fits', fits);
+    E.setWidth(E.baseW, fits ? 0 : barOf(d));
+  };
+  // al escribir crece el documento y al cambiar la ventana cambia el sitio
+  var sizes = window.ResizeObserver ? new ResizeObserver(function () { requestAnimationFrame(E.fitSheet); }) : null;
+
   Ed.applyView = function () {
     var d = E.idoc;
     if (d && !d.defaultView) return;   // a medio montar: se volvera a llamar al acabar
@@ -185,20 +207,20 @@
     }
     if (pub.medium === 'periodico' && d) {
       var p = paper(), px = contentPx(p);
+      stage.classList.add('is-paper');
+      stage.classList.toggle('is-sheet', isSheet());
       if (isSheet()) {
         // la hoja entera sobre la mesa: el margen del papel se ve alrededor
         // del texto. La barra de desplazamiento siempre esta, y su ancho se
         // suma al del marco para que la hoja mida justo lo que el papel.
-        sheet.textContent = 'html { background: #8d929a; overflow-y: scroll; }\n' +
+        sheet.textContent = 'html { background: #8d929a; overflow-y: scroll; }\nhtml[data-wb-fits] { overflow-y: hidden; }\n' +
           'body { width: ' + p.mm[0] + 'mm; min-height: ' + p.mm[1] + 'mm; padding: ' + p.m + 'mm !important; overflow-x: hidden; background: var(--bg-primary) !important; box-shadow: 0 0 0 1px #00000024, 0 4px 10px #00000033, 0 14px 34px #00000038; }';
-        var bar = Math.max(0, Math.round(d.defaultView.innerWidth - d.documentElement.clientWidth * zoomOf(d)));
-        E.setWidth(Math.ceil(p.mm[0] * MM), bar);
+        d.documentElement.removeAttribute('data-wb-fits');
+        E.setWidth(Math.ceil(p.mm[0] * MM), barOf(d));
       } else {
         E.setWidth(px.w);
         sheet.textContent = '';
       }
-      stage.classList.add('is-paper');
-      stage.classList.toggle('is-sheet', isSheet());
       d.documentElement.setAttribute('data-wb-paper', p.id);
       d.documentElement.setAttribute('data-wb-kind', pub.kind || 'periodico');
       paperView = true;
@@ -209,6 +231,8 @@
       if (paperView) E.setWidth(0);
       paperView = false;
     }
+    E.fitSheet();
+    if (sizes) { sizes.disconnect(); sizes.observe(stage); if (d && isSheet()) sizes.observe(d.body); }
     if (Ed.onView) Ed.onView();
     drawGuides();
     if (pub.render) pub.render();
@@ -1073,7 +1097,7 @@
   }, true);
 
   WB.actions.edition = Ed.openChooser;
-  WB.actions['new'] = Ed.openChooser;
+  // el boton Nuevo de la barra es un menu (app.js): documento, publicacion, periodico, blog
   var baseGallery = WB.actions.gallery;
   WB.actions.gallery = function (m) {
     if (!m || m === 'article') return Ed.openChooser();
@@ -1086,10 +1110,12 @@
   };
   WB.ui.checks.kind = function (v) { return !!E.idoc && pub.medium === 'periodico' && pub.kind === v; };
 
-  // abrir con doble clic un .weblog desde el explorador
+  // abrir con doble clic un .weblog (o «Abrir con» un .docx, .pdf…) desde el explorador
   setTimeout(function () {
     WB.invoke('startup_file').then(function (path) {
-      if (path) return A.openFolder(path);
-    }).catch(function () {});
+      if (!path) return;
+      if (isWeblog(path) || !WB.importer) return A.openFolder(path);
+      return WB.importer.openPath(path);
+    }).catch(WB.ui.fail);
   }, 1200);
 })();

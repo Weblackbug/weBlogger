@@ -261,6 +261,7 @@
         h('span', { class: 'card-sub', text: 'Biblioteca:' }),
         h('span', { class: 'chip', text: root }),
         h('button', { type: 'button', class: 'btn', text: 'Cambiar de carpeta…', 'data-action': 'pick-root' }),
+        h('button', { type: 'button', class: 'btn btn-primary', text: 'Abrir archivo…', title: 'Word, OpenDocument, RTF, PDF, HTML, Markdown, texto, imágenes o .weblog (Ctrl+O). También puedes soltarlo aquí.', 'data-action': 'open-file' }),
         h('button', { type: 'button', class: 'btn', text: 'Abrir una carpeta de artículo…', 'data-action': 'open-folder' }),
         h('button', { type: 'button', class: 'btn btn-ghost', text: 'Ver en el explorador', 'data-action': 'reveal-root' })
       ])
@@ -402,10 +403,19 @@
 
   X['new'] = function (id) {
     if (id) return A.newFrom(id);
-    if (app.dataset.view === 'library' && !hasDoc()) return A.newFrom('blank');
-    WB.ui.popup(WB.TEMPLATES.map(function (t) { return { icon: 'ic-new', label: t.name, action: 'new:' + t.id }; }),
-      document.querySelector('[data-action="new"]'));
+    // el boton de la barra: que crear, como en Office
+    WB.ui.popup([
+      { group: 'Nuevo' },
+      { icon: 'ic-para', label: 'Documento en blanco', accel: 'Ctrl+N', action: 'new-doc' },
+      { icon: 'ic-cards', label: 'Publicación en blanco…', action: 'blank:publisher' },
+      { icon: 'ic-new', label: 'Periódico o revista…', accel: 'Ctrl+Mayús+N', action: 'edition' },
+      { icon: 'ic-book', label: 'De un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
+      { icon: 'ic-globe', label: 'Blog con plantilla…', action: 'templates' },
+      { sep: true },
+      { icon: 'ic-open', label: 'Abrir archivo…', accel: 'Ctrl+O', action: 'open-file' }
+    ], document.querySelector('[data-action="new"]'));
   };
+  X['new-doc'] = function () { return WB.edition.newBlank('documento', {}); };
   X.library = A.showLibrary;
   X.save = A.save;
   X['save-as'] = A.saveAs;
@@ -563,8 +573,8 @@
     return WB.dlg.show({
       title: 'Atajos de teclado', wide: 520,
       detail: [
-        'Ctrl+N          artículo nuevo',
-        'Ctrl+O          biblioteca',
+        'Ctrl+N          documento nuevo    Ctrl+Mayús+N  periódico o revista',
+        'Ctrl+O          abrir archivo      Ctrl+Mayús+O  biblioteca',
         'Ctrl+S          guardar            Ctrl+Mayús+S  guardar como',
         'Ctrl+Z / Ctrl+Y deshacer / rehacer',
         'Ctrl+B / I / U  negrita / cursiva / subrayado',
@@ -630,18 +640,21 @@
   WB.ui.setMenus([
     {
       label: 'Archivo', items: [
-        { icon: 'ic-new', label: 'Nueva edición…', accel: 'Ctrl+N', action: 'edition' },
-        { icon: 'ic-para', label: 'Nuevo documento en blanco (estilo Word)', action: 'blank:documento' },
+        { icon: 'ic-para', label: 'Nuevo documento', accel: 'Ctrl+N', action: 'new-doc' },
+        { icon: 'ic-para', label: 'Nuevo documento con título…', action: 'blank:documento' },
+        { icon: 'ic-new', label: 'Nueva edición: periódico o revista…', accel: 'Ctrl+Mayús+N', action: 'edition' },
         { icon: 'ic-cards', label: 'Nueva publicación en blanco (estilo Publisher)', action: 'blank:publisher' },
         { icon: 'ic-book', label: 'Nuevo de un tipo: carta, currículum, cartel…', sub: function () { return WB.edition.typeMenu ? WB.edition.typeMenu() : []; } },
         { icon: 'ic-globe', label: 'Nuevo blog con plantilla… (' + WB.TEMPLATES.length + ')', action: 'templates' },
         { icon: 'ic-sparkle', label: 'Capturar estilo de página…', action: 'capture' },
-        { icon: 'ic-book', label: 'Biblioteca', accel: 'Ctrl+O', action: 'library' },
+        { icon: 'ic-open', label: 'Abrir archivo… (Word, PDF, RTF, texto…)', accel: 'Ctrl+O', action: 'open-file' },
+        { icon: 'ic-book', label: 'Biblioteca', accel: 'Ctrl+Mayús+O', action: 'library' },
         { icon: 'ic-open', label: 'Abrir una carpeta de artículo…', action: 'open-folder' },
         { sep: true },
         { icon: 'ic-save', label: 'Guardar', accel: 'Ctrl+S', action: 'save' },
         { icon: 'ic-saveas', label: 'Guardar como…', accel: 'Ctrl+Mayús+S', action: 'save-as' },
         { icon: 'ic-print', label: 'Imprimir…', accel: 'Ctrl+P', action: 'print' },
+        { icon: 'ic-print', label: 'Cancelar la impresión en curso', action: 'print-cancel' },
         { icon: 'ic-new', label: 'PDF para imprenta…', accel: 'Ctrl+Mayús+P', action: 'press' },
         { icon: 'ic-saveas', label: 'Exportar', need: 'doc', sub: function () { return WB.exp.FORMATS.map(function (f) { return { icon: f.icon, label: f.label, action: 'export:' + f.id }; }); } },
         { sep: true },
@@ -705,6 +718,7 @@
         { icon: 'ic-clear', label: 'Quitar el formato', action: 'fmt:removeFormat' }
       ]
     },
+    { label: 'Revisar', items: function () { return WB.reviewMenu(); } },
     {
       label: 'Artículo', items: [
         { icon: 'ic-plus', label: 'Página nueva', action: 'page-new' },
@@ -800,11 +814,11 @@
       if (k === 's') act = ev.shiftKey ? 'save-as' : 'save';
       else if (k === 'z' && !inField) act = ev.shiftKey ? 'redo' : 'undo';
       else if (k === 'y' && !inField) act = 'redo';
-      else if (k === 'n') act = ev.shiftKey ? 'edition' : 'new';
+      else if (k === 'n') act = ev.shiftKey ? 'edition' : 'new-doc';
       else if (k === 'p') act = ev.shiftKey ? 'press' : 'print';
       else if (k === 'pagedown') act = 'page-next';
       else if (k === 'pageup') act = 'page-prev';
-      else if (k === 'o') act = 'library';
+      else if (k === 'o') act = ev.shiftKey ? 'library' : 'open-file';
       else if (k === 'd' && !inField) act = 'dup';
       else if (k === 'k' && !inField) act = 'link';
     } else if (ev.altKey && !mod && !inField) {

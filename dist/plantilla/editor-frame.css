@@ -3,6 +3,8 @@
    ========================================================== */
 
 html { scroll-behavior: auto !important; }
+/* ampliada, la pagina se desplaza a lo ancho en el marco y no dentro del body */
+body { overflow-x: clip; }
 
 /* En el editor todo se ve desde el principio y nada se mueve al pasar el
    ratón: los marcos de selección tienen que coincidir con lo que se ve. */
@@ -34,6 +36,9 @@ img { cursor: pointer !important; }
   box-shadow: 0 0 0 1px var(--accent);
   border-radius: 2px;
 }
+
+/* el cuadro entero, solo mientras se marcan varios párrafos (js/seleccion.js) */
+[data-wb-slot][contenteditable="true"], .article-section[contenteditable="true"] { box-shadow: none; }
 
 [contenteditable="true"]:empty::before {
   content: "Escribe aquí…";
@@ -157,3 +162,8 @@ html[data-wb-kind="publisher"] .pb-frame.pb-text:focus-within { box-shadow: 0 2p
 .pb-svgshape .sh-text [contenteditable] { cursor: text; }
 .pb-conn path.cn-hit { cursor: move; }
 .pb-conn:hover path.cn-hit { stroke: color-mix(in srgb, #2563eb 25%, transparent); }
+
+/* faltas de ortografia y descuidos (js/ortografia.js); no se guardan */
+::highlight(wb-spell) { text-decoration: underline wavy #e03131 1px; }
+::highlight(wb-slip) { text-decoration: underline wavy #1c7ed6 1px; }
+::highlight(wb-spell-now) { background-color: #ffd8a8; color: #111; }

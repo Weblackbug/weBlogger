@@ -1002,6 +1002,15 @@ body {
 }
 
 .wb-flow > * { break-inside: avoid-column; }
+/* Como en un diario: en columnas y cuadros de texto las palabras se parten con
+   guion segun su idioma (minimo 2 letras antes y 3 despues); los titulares, no */
+.wb-flow, .np-between > .np-col, .pb-text, .article-section [style*="text-align: justify"] {
+  hyphens: auto;
+  hyphenate-character: "-";
+  hyphenate-limit-chars: 5 2 3;
+}
+.wb-flow p, .np-between > .np-col p { text-wrap: pretty; }
+.wb-flow :is(h1, h2, h3, h4), .np-between > .np-col :is(h1, h2, h3, h4), .pb-text :is(h1, h2, h3, h4) { hyphens: manual; }
 .wb-flow > p { break-inside: auto; }
 
 /* Caja destacada */

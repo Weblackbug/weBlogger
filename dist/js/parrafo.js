@@ -20,6 +20,7 @@
 
   /** Los parrafos sobre los que se actua. */
   function targets() {
+    if (WB.multi && WB.multi.on()) return WB.multi.hosts();
     var t = WB.fmt.textTarget ? WB.fmt.textTarget() : E.sel;
     if (!t || !E.idoc || !E.idoc.body.contains(t)) return [];
     if (t.matches('[contenteditable="true"]')) return [t];
@@ -160,16 +161,46 @@
       var k = b.getAttribute('data-pfmt');
       if (k === 'indent') indent(1);
       else if (k === 'outdent') indent(-1);
+      else if (k === 'track') trackMenu(b);
       else dialog();
     });
   });
-  var selTrack = document.getElementById('fmtTrack');
-  if (selTrack) selTrack.addEventListener('change', function () {
-    if (!selTrack.value) return;
-    WB.fmt.span({ letterSpacing: selTrack.value === 'normal' ? 'normal' : selTrack.value });
+
+  /* Espacio entre letras: un menu propio (la lista de Windows se salia de la
+     ventana y no decia para que era), con la opcion de ahora marcada; se
+     aplica al texto marcado o, sin marcar nada, al parrafo entero. */
+  var TRACK = [
+    ['-0.06em', 'Muy juntas', '−6 %'], ['-0.03em', 'Juntas', '−3 %'], ['normal', 'Normal', ''],
+    ['0.03em', 'Separadas', '+3 %'], ['0.08em', 'Muy separadas', '+8 %'], ['0.15em', 'Espaciadas', '+15 %'], ['0.3em', 'Muy espaciadas (títulos)', '+30 %']
+  ];
+  function trackNow() {
+    var el = WB.fmt.textTarget(), d = E.idoc;
+    if (!el || !d) return null;
+    var s = d.getSelection(), n = s && s.rangeCount ? s.getRangeAt(0).startContainer : el;
+    if (n.nodeType !== 1) n = n.parentElement;
+    if (!n || !el.contains(n)) n = el;
+    var cs = d.defaultView.getComputedStyle(n);
+    var ls = parseFloat(cs.letterSpacing) || 0, fs = parseFloat(cs.fontSize) || 16;
+    return Math.round(ls / fs * 100) / 100;
+  }
+  function trackMenu(btn) {
+    if (!WB.fmt.textTarget()) { WB.ui.status('haz clic en un texto (o márcalo) para separar o juntar sus letras'); return; }
+    var now = trackNow();
+    WB.ui.checks.track = function (em) { return now !== null && Math.abs(now - parseFloat(em)) < 0.005; };
+    WB.ui.popup(TRACK.map(function (t) {
+      var em = t[0] === 'normal' ? 0 : parseFloat(t[0]);
+      return { check: 'track:' + em, label: t[1], accel: t[2], action: 'track:' + t[0] };
+    }), btn);
+  }
+  WB.actions.track = function (v) {
+    var el = WB.fmt.textTarget();
+    if (!el || !v) return;
+    WB.fmt.span({ letterSpacing: v });
     E.commit('separación de letras');
-    selTrack.value = '';
-  });
+    var name = TRACK.filter(function (t) { return t[0] === v; })[0];
+    var txt = (el.textContent || '').trim().replace(/\s+/g, ' ');
+    WB.ui.status('letras: ' + (name ? name[1].toLowerCase() : v) + (txt ? ' · en «' + (txt.length > 40 ? txt.slice(0, 40) + '…' : txt) + '»' : ''));
+  };
 
   WB.actions['para-dialog'] = dialog;
   WB.actions.indent = function (v) { indent(v === 'out' ? -1 : 1); };

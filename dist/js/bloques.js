@@ -362,6 +362,8 @@
     en: { name: 'English', flag: F + '<rect width="60" height="40" fill="#012169"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="7"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="4"/><path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="11"/><path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="6.5"/></svg>' },
     fr: { name: 'Français', flag: F + '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#FFFFFF"/><rect x="40" width="20" height="40" fill="#EF4135"/></svg>' },
     de: { name: 'Deutsch', flag: F + '<rect width="60" height="13.4" fill="#000000"/><rect y="13.3" width="60" height="13.4" fill="#DD0000"/><rect y="26.6" width="60" height="13.4" fill="#FFCE00"/></svg>' },
+    gl: { name: 'Galego', flag: F + '<rect width="60" height="40" fill="#FFFFFF"/><path d="M0,0 L10,0 L60,33 L60,40 L50,40 L0,7 Z" fill="#0099CC"/></svg>' },
+    eu: { name: 'Euskara', flag: F + '<rect width="60" height="40" fill="#D52B1E"/><path d="M0,0 L60,40 M60,0 L0,40" stroke="#009B48" stroke-width="5.5"/><path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="5.5"/></svg>' },
     it: { name: 'Italiano', flag: F + '<rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#FFFFFF"/><rect x="40" width="20" height="40" fill="#CE2B37"/></svg>' },
     pt: { name: 'Português', flag: F + '<rect width="24" height="40" fill="#006600"/><rect x="24" width="36" height="40" fill="#FF0000"/><circle cx="24" cy="20" r="7" fill="#FFCC00"/></svg>' }
   };
@@ -443,6 +445,7 @@
 
   /* ============================================== efectos de texto ====== */
   // Estilos en linea que se aplican al texto seleccionado o al bloque entero.
+  function clip(bg) { return { backgroundImage: bg, webkitBackgroundClip: 'text', backgroundClip: 'text', webkitTextFillColor: 'transparent' }; }
   WB.TEXT_FX = [
     { id: 'none', name: 'Sin efecto', css: {} },
     { id: 'shadow', name: 'Sombra suave', css: { textShadow: '0 3px 8px rgba(0,0,0,.35)' } },
@@ -451,7 +454,48 @@
     { id: 'emboss', name: 'Grabado', css: { textShadow: '0 1px 0 rgba(255,255,255,.7), 0 -1px 0 rgba(0,0,0,.35)' } },
     { id: 'outline', name: 'Solo contorno', css: { webkitTextStroke: '1.5px currentColor', webkitTextFillColor: 'transparent' } },
     { id: 'gradient', name: 'Degradado', css: { backgroundImage: 'linear-gradient(90deg, var(--accent), var(--accent-2))', webkitBackgroundClip: 'text', backgroundClip: 'text', webkitTextFillColor: 'transparent' } },
-    { id: 'marker', name: 'Rotulador', css: { backgroundImage: 'linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 35%, transparent) 55%)' } }
+    { id: 'marker', name: 'Rotulador', css: { backgroundImage: 'linear-gradient(transparent 55%, color-mix(in srgb, var(--accent) 35%, transparent) 55%)' } },
+    // rotos y cortados
+    { id: 'broken', name: 'Roto', css: clip('repeating-linear-gradient(112deg, currentColor 0 .62em, transparent .62em .7em, currentColor .7em 1.5em, transparent 1.5em 1.56em)') },
+    { id: 'sliced', name: 'Cortado', css: Object.assign(clip('linear-gradient(currentColor 47%, transparent 47% 54%, currentColor 54%)'), { backgroundSize: '100% 1lh' }), inline: { backgroundSize: '100% 100%' } },
+    { id: 'striped', name: 'A rayas', css: clip('repeating-linear-gradient(-45deg, currentColor 0 .09em, transparent .09em .15em)') },
+    { id: 'glitch', name: 'Interferencia', css: { textShadow: '-.05em 0 0 #ff0040b3, .05em 0 0 #00d5ffb3' } },
+    { id: 'blur', name: 'Desenfocado', css: { textShadow: '0 0 .16em currentColor', webkitTextFillColor: 'transparent' } },
+    // rotados y deformados
+    { id: 'rot-left', name: 'Rotado a la izquierda', css: { transform: 'rotate(-6deg)' } },
+    { id: 'rot-right', name: 'Rotado a la derecha', css: { transform: 'rotate(6deg)' } },
+    { id: 'upside', name: 'Boca abajo', css: { transform: 'rotate(180deg)' } },
+    { id: 'mirror', name: 'Espejo', css: { transform: 'scaleX(-1)' } },
+    { id: 'slant', name: 'Inclinado', css: { transform: 'skewX(-18deg)' } },
+    { id: 'persp', name: 'Perspectiva', css: { transform: 'perspective(9em) rotateY(24deg)' } },
+    { id: 'vertical', name: 'En vertical', css: { writingMode: 'vertical-rl' } },
+    // volumen y materiales
+    { id: 'echo', name: 'Eco', css: { textShadow: '.07em .07em 0 color-mix(in srgb, currentColor 45%, transparent), .14em .14em 0 color-mix(in srgb, currentColor 25%, transparent), .21em .21em 0 color-mix(in srgb, currentColor 12%, transparent)' } },
+    { id: 'long', name: 'Sombra larga', css: { textShadow: Array.from({ length: 16 }, function (_, i) { var k = ((i + 1) * 0.03).toFixed(2); return k + 'em ' + k + 'em 0 #00000022'; }).join(', ') } },
+    { id: 'fire', name: 'Fuego', css: { textShadow: '0 -.03em .08em #ffe066, 0 -.1em .16em #ff9d00, 0 -.2em .28em #ff4d00, 0 -.32em .42em #c4000099' } },
+    { id: 'ice', name: 'Hielo', css: Object.assign(clip('linear-gradient(#d8f3ff, #5cc4f2 48%, #1c78b8 52%, #a5e3ff)'), { filter: 'drop-shadow(0 .03em .03em #0b4a7599)' }) },
+    { id: 'gold', name: 'Oro', css: Object.assign(clip('linear-gradient(#f9e7a0, #d9a520 45%, #8f6410 52%, #f3d268)'), { filter: 'drop-shadow(0 .03em .02em #4a320099)' }) },
+    { id: 'chrome', name: 'Cromo', css: Object.assign(clip('linear-gradient(#e9eef3, #8b98a5 46%, #39434d 52%, #cbd5de)'), { filter: 'drop-shadow(0 .03em .02em #0000004d)' }) },
+    { id: 'rainbow', name: 'Arcoíris', css: clip('linear-gradient(90deg, #e02d2d, #f08a00, #d9b800, #23a455, #1c7ee0, #8a3ddb)') },
+    { id: 'comic', name: 'Cómic', css: { webkitTextFillColor: '#ffd91a', webkitTextStroke: '.09em #111', paintOrder: 'stroke fill', textShadow: '.08em .08em 0 #e02d2d' } }
   ];
-  WB.TEXT_FX_PROPS = ['textShadow', 'webkitTextStroke', 'webkitTextFillColor', 'backgroundImage', 'webkitBackgroundClip', 'backgroundClip'];
+  WB.TEXT_FX_PROPS = ['textShadow', 'webkitTextStroke', 'webkitTextFillColor', 'backgroundImage', 'webkitBackgroundClip', 'backgroundClip', 'backgroundSize', 'filter', 'paintOrder'];
+
+  /** Pone un efecto y quita el anterior. `inline`: sobre unas palabras (un
+      <span>), que para girar tienen que ser una caja. El giro que la persona
+      le haya dado al bloque en Propiedades solo lo cambia otro efecto de giro. */
+  WB.applyFx = function (el, id, inline) {
+    var fx = WB.TEXT_FX.filter(function (f) { return f.id === id; })[0];
+    if (!fx) return;
+    WB.TEXT_FX_PROPS.forEach(function (p) { el.style[p] = ''; });
+    if (el.hasAttribute('data-wb-textfx')) {
+      ['transform', 'writingMode', 'display'].forEach(function (p) { el.style[p] = ''; });
+      el.removeAttribute('data-wb-textfx');
+    }
+    Object.assign(el.style, fx.css, inline ? fx.inline : null);
+    if (fx.css.transform || fx.css.writingMode) {
+      el.setAttribute('data-wb-textfx', fx.id);
+      if (inline) el.style.display = 'inline-block';
+    }
+  };
 })();

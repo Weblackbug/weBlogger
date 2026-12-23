@@ -96,6 +96,9 @@
 
   F.onPointer = function (ev, fr, t) {
     if (!isPub()) return false;
+    // en el cuadro donde se escribe, Mayus+clic amplia la seleccion del texto (js/seleccion.js)
+    var act = fr && fr.ownerDocument.activeElement;
+    if (ev.shiftKey && fr && act && act.isContentEditable && (fr === act || fr.contains(act)) && t && t.closest('[contenteditable="true"]')) return false;
     if (ev.shiftKey && fr) {
       ev.preventDefault();
       var l = list().slice();

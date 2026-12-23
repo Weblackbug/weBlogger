@@ -5,8 +5,8 @@ con el frontend en HTML, CSS y JavaScript plano (sin bundler ni Node).
 
 ## Descargar
 
-- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.7/weBlogger_1.3.7_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
-- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.7/weBlogger_1.3.7_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
+- **[Instalador MSI para Windows (x64)](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.8/weBlogger_1.3.8_x64_es-ES.msi)**: se instala con su acceso directo y abre los archivos `.weblog`.
+- [Ejecutable portable](https://github.com/Weblackbug/weBlogger/releases/download/v1.3.8/weBlogger_1.3.8_x64_portable.exe): no necesita instalación (requiere WebView2, incluido en Windows 10/11).
 
 Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases).
 
@@ -69,9 +69,13 @@ Hace falta Rust estable y la CLI de Tauri 2 (`cargo install tauri-cli --version 
    pie, crédito y si se amplía al pulsarla. La imagen original no se toca.
 5. **Formato.** La cinta de arriba hace de procesador de textos: estilo de
    párrafo, fuente, tamaño, negrita, color, resaltado, alineación, listas,
-   enlaces, interlineado, efectos (sombra, relieve 3D, neón, degradado…) y
+   enlaces, interlineado, 27 efectos con muestra (sombra, relieve 3D, neón,
+   roto, rotado, espejo, fuego, oro, cómic…) y
    símbolos. *Propiedades* añade a cualquier bloque caja, bordes, sombra, giro
    y perspectiva 3D.
+   La selección puede abarcar varios párrafos del mismo cuadro o de la misma
+   hoja: arrastrando, con `Mayús`+clic, `Mayús`+flechas o `Ctrl+A`. No pasa de
+   un cuadro de texto a otro.
 6. **Texto artístico.** Curvado en arco, onda o círculo, con degradado,
    contorno, volumen e inclinación 3D. Se puede convertir un título en uno.
    La **galería de estilos** trae 508 (neón, bloque 3D, metálico, cómic,
@@ -93,7 +97,7 @@ traducido se ve en el idioma base.
 
 ## Blog o periódico
 
-Cada edición nueva (`Ctrl+N`) empieza eligiendo qué se va a publicar:
+Cada edición nueva (`Ctrl+Mayús+N`) empieza eligiendo qué se va a publicar:
 
 | | Blog | Periódico o revista |
 |---|---|---|
@@ -112,6 +116,26 @@ El formato `.weblog` es un ZIP sin comprimir con `manifest.json` (formato,
 papel, título y lista de páginas), cada página en `paginas/N.html` con su hoja
 y su script, y las imágenes en `imagenes/`. El instalador asocia los `.weblog`
 a weBlogger: doble clic en el Explorador y se abren.
+
+## Abrir archivos de otros programas
+
+*Archivo > Abrir archivo…* (`Ctrl+O`), el botón de abrir de la barra o soltar
+el archivo en la ventana. El archivo se convierte en un documento nuevo que se
+guarda como `.weblog` en la biblioteca; el original no se toca.
+
+| Formato | Qué se conserva |
+|---|---|
+| Word `.docx` (y `.docm`, `.dotx`) | títulos, párrafos, negrita, cursiva, subrayado, tachado, listas, tablas, enlaces, imágenes, alineación, saltos de página y tamaño del papel |
+| OpenDocument `.odt` (LibreOffice) | lo mismo |
+| Texto enriquecido `.rtf` (WordPad) | párrafos, formato, alineación, tablas e imágenes PNG y JPEG |
+| Página web `.html` | el texto con su estructura y sus imágenes, sin scripts ni estilos (el `index.html` de un artículo de weBlogger se abre como artículo) |
+| Markdown `.md` | títulos, listas, citas, código, tablas, enlaces e imágenes |
+| Texto `.txt` | cada línea, un párrafo |
+| Imágenes | un documento con la imagen |
+| PDF | una publicación con cada página como una hoja; el texto se ve pero no se puede cambiar |
+
+Los `.doc` de Word 97-2003 no se pueden abrir: hay que guardarlos antes como
+`.docx` en Word o LibreOffice. Las imágenes EMF y WMF de Word no se ven.
 
 ## Documentos y publicaciones
 
@@ -281,7 +305,18 @@ escritos o leídos y los segundos. No sale mientras hay un diálogo esperando.
 
 ## Imprimir
 
-*Archivo → Imprimir…* (`Ctrl+P`, o el botón de la impresora en la barra) abre el diálogo de impresión del sistema, donde se elige la impresora, las copias y las páginas. Los documentos, publicaciones y periódicos salen a su tamaño de papel; un blog, en A4.
+*Archivo → Imprimir…* (`Ctrl+P`, o el botón de la impresora en la barra) abre el cuadro de impresión propio de weBlogger, que habla directamente con el driver de la impresora en Windows, sin el cuadro del sistema:
+
+- **Impresora**: las de Windows con su estado (lista, sin tinta, poca tinta, sin papel, atasco, sin conexión…), su driver y su puerto. Los faxes van aparte.
+- **Ajustes del fabricante…** abre la ventana del propio driver (ahorro de tinta, modo foto, sin bordes… lo que tenga la impresora); lo que se cambie allí se guarda para esa impresora y se usa en cada impresión.
+- **Buscar el modelo…**: el manual y los drivers, los cartuchos, las especificaciones de papel o la página de soporte de la marca (HP, Epson, Canon, Brother, Lexmark, Samsung), en el navegador.
+- **Perfiles**: *Borrador económico* (gris, poca tinta, a dos caras), *Documento normal*, *Solo texto en negro*, *Presentación* y *Foto máxima calidad* (papel fotográfico y la mayor resolución), y los que se guarden con *+ Guardar perfil* (botón derecho para quitarlos).
+- **Papel**: los tamaños que admite la impresora agrupados por normas (DIN A y B de ISO 216, sobres de ISO 269 y americanos, Norteamérica ANSI, JIS, fotos y tarjetas), con el del documento marcado; orientación; tipo de papel (normal, fotográfico, grueso… como los llame el driver) y bandeja.
+- **Calidad** (borrador, normal, alta, máxima), **color** (color, escala de grises o solo negro) y **ahorro de tinta** propio: weBlogger aclara la página antes de enviarla, así que vale para cualquier impresora.
+- **Páginas**: todas, un intervalo (`1-3, 5, 8-`), solo impares o solo pares (para dos caras a mano) y orden inverso; copias intercaladas; dos caras por el borde largo o el corto; ajustar a la zona imprimible o tamaño real.
+- **Vista previa**: el mismo PDF que se envía, dibujado igual, sobre la hoja elegida, con rayado en la franja que la impresora no puede pintar, el aviso si algo se corta, la resolución real, y la **tinta estimada** de cada página (cobertura y su equivalencia en páginas ISO/IEC 24711 del 5 %).
+
+La página se imprime a la resolución de la impresora con el lector de PDF de Windows, por franjas para no gastar memoria (`src-tauri/src/impresora.rs`). *Archivo → Cancelar la impresión en curso* la detiene; *Cuadro de Windows…* abre el de siempre. Fuera de Windows se usa el cuadro del sistema. Los documentos, publicaciones y periódicos salen a su tamaño de papel; un blog, en A4.
 
 ## PDF para imprenta
 
@@ -324,6 +359,18 @@ No existe una única «ISO del periódico»: un diario profesional cumple varias
 Un periódico nuevo nace ya con **tipografía de prensa** (cuerpo de 9,5 pt e interlineado del 130 %). El bloque **Mancheta** está en Elementos › Diario. El código está en `dist/js/normas.js`.
 
 Lo que **no** hace: el PDF no es un PDF/X certificado (ISO 15930), porque no incrusta un perfil ICC; la imprenta aplica el suyo al recibirlo.
+
+### Ortografía, idiomas y guiones de fin de línea
+
+Todo está en el menú **Revisar**.
+
+- **Ortografía** en nueve idiomas: español, catalán, gallego, euskera, inglés, francés, italiano, portugués y alemán. Las faltas se subrayan en rojo; las palabras repetidas y los signos `¿` `¡` sin abrir, en azul. Nada de eso se guarda en el artículo.
+- **Botón derecho** sobre una falta: sugerencias, añadir a tu diccionario, ignorar o cambiar el idioma del párrafo. **`F7`** repasa toda la publicación, falta a falta.
+- **Corregir al escribir**: solo cambia lo que no tiene duda, una palabra que no existe y que con una tilde sí («tambien» → «también»). `Ctrl+Z` la deja como estaba y ya no se vuelve a tocar.
+- **Idioma** de la publicación o de un solo párrafo: manda en la ortografía, en los guiones y en la ortotipografía de *Normas* (comillas « », “ ” o „ “, espacio fijo del francés, `l·l` del catalán…).
+- Cada diccionario se descarga la primera vez que se usa su idioma. Después funciona sin conexión, y el texto no sale del ordenador. Son los de Hunspell, con la licencia de cada uno: [wooorm/dictionaries](https://github.com/wooorm/dictionaries).
+- **Partir palabras con guion**: en columnas y cuadros de texto (de serie), en todo el texto, nunca, o solo en un párrafo. El guion no forma parte del texto: aparece y desaparece según caiga la línea. Los titulares no se parten.
+- Los guiones usan los datos de partición de Microsoft Edge WebView2, que se descargan solos poco después del primer arranque. No los hay para el catalán.
 
 ### Filtros y modelos por defecto
 
@@ -400,7 +447,8 @@ contrato está en `herramientas/CONTRATOS.md`, con un comprobador para cada piez
 
 | Tecla | Acción |
 |---|---|
-| `Ctrl+N` / `Ctrl+O` | artículo nuevo / biblioteca |
+| `Ctrl+N` / `Ctrl+Mayús+N` | documento nuevo en blanco / periódico o revista |
+| `Ctrl+O` / `Ctrl+Mayús+O` | abrir archivo (Word, PDF, RTF…) / biblioteca |
 | `Ctrl+S` / `Ctrl+Mayús+S` | guardar / guardar como |
 | `Ctrl+Z` / `Ctrl+Y` | deshacer / rehacer |
 | `Ctrl+B` `Ctrl+I` `Ctrl+U` | negrita, cursiva, subrayado |
@@ -410,15 +458,17 @@ contrato está en `herramientas/CONTRATOS.md`, con un comprobador para cada piez
 | `Supr` | borrar el bloque (sin el cursor en un texto) |
 | `Esc` | salir del texto y seleccionar el bloque (sale su marco y su barra) / seleccionar el contenedor |
 | `Ctrl+Intro` | salto de página (documentos y periódicos) |
-| `Ctrl+rueda` | zoom hacia donde está el ratón (también pellizcando en el panel táctil) |
+| `Ctrl+rueda` | zoom hacia donde está el ratón (también pellizcando en el panel táctil); solo amplía: los renglones y las columnas no cambian |
+| rueda al final de la página | sigue girando y pasa a la página siguiente (y desde arriba, a la anterior), como en un libro |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | ampliar / reducir / 100 % |
 | `Ctrl+P` / `Ctrl+Mayús+P` | imprimir / PDF para imprenta |
-| `Mayús`+clic | añadir o quitar un marco de la selección (publicaciones) |
+| `Mayús`+clic | añadir o quitar un marco de la selección (publicaciones); en el cuadro donde se escribe, ampliar la selección del texto |
 | `Ctrl+G` / `Ctrl+Mayús+G` | agrupar / desagrupar marcos |
 | `Tab` / `Mayús+Tab` en una tabla | celda siguiente (en la última, fila nueva) / anterior |
 | flechas (`Mayús`: 5 mm) | mover los marcos seleccionados 1 mm |
 | `Alt` al arrastrar | sin imán, a décimas de milímetro |
 | `F5` | vista previa |
+| `F7` | revisar la ortografía de toda la publicación |
 | `F9` | plegar el panel |
 | `F11` | pantalla completa |
 
@@ -457,11 +507,16 @@ weBlogger/
 │     ├─ cadenas.js             cuadros de texto enlazados
 │     ├─ estilos-parrafo.js     estilos de párrafo y letra capital
 │     ├─ tiradores.js           tiradores de imágenes, tablas y vídeos; columnas y filas de tabla
+│     ├─ seleccion.js           selección de texto a través de varios párrafos
+│     ├─ ortografia.js          ortografía por idiomas, corrección al escribir y guiones de fin de línea
 │     ├─ hoja.js                color y tipo de hoja, panel de páginas con buscador
 │     ├─ parrafo.js             sangrías, espaciado, interlineado y separación de letras
 │     ├─ formas.js              formas, diagramas de flujo y conectores
+│     ├─ imprimir.js            cuadro de impresión: impresora, perfiles, papel, tinta, vista previa
 │     ├─ paneles.js             elementos, propiedades, página, esquema
 │     └─ app.js                 biblioteca, archivo, vista previa, menús
+├─ src-tauri/src/idiomas.rs     diccionarios (descarga, comprobar, sugerir) y guiones del PDF
+├─ src-tauri/src/impresora.rs   driver de la impresora (papeles, tipos, ajustes) e impresión del PDF
 └─ src-tauri/src/lib.rs         archivos, selector de carpetas, ventana
 ```
 

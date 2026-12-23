@@ -59,15 +59,24 @@
 
   /* ----------------------------------------------------- ortotipografia -- */
 
-  // [clave, que es, expresion, sustitucion]
+  // [clave, que es, expresion, sustitucion, idiomas]
   var ORTO = [
     ['espacios', 'espacios dobles', / {2,}/g, ' '],
-    ['antes', 'espacios antes de coma o punto', /(\S) +([,.;:](?:\s|$))/g, '$1$2'],
+    ['antes', 'espacios antes de coma o punto', /(\S) +([,.;:](?:\s|$))/g, '$1$2', 'es ca gl eu en it pt de'],
+    ['antes-fr', 'espacios antes de coma o punto', /(\S) +([,.](?:\s|$))/g, '$1$2', 'fr'],
+    ['alto-fr', 'signos dobles sin su espacio fijo ( : ; ! ? )', /([\p{L}\d»)]) ?([;!?]|:(?=\s|$))/gu, '$1\u00a0$2', 'fr'],
     ['suspensivos', 'puntos suspensivos con tres puntos (…)', /\.{3}/g, '…'],
-    ['porcentaje', 'porcentajes pegados a la cifra (5 %)', /(\d)%/g, '$1 %'],
-    ['comillas', 'comillas rectas en vez de « »', /"([^"\n]{1,300})"/g, '«$1»'],
-    ['raya', 'guion usado como raya (—)', /(\s)-(\s)/g, '$1—$2']
+    ['porcentaje', 'porcentajes pegados a la cifra (5 %)', /(\d)%/g, '$1\u00a0%', 'es ca gl fr de'],
+    ['comillas', 'comillas rectas en vez de « »', /"([^"\n]{1,300})"/g, '«$1»', 'es ca gl eu it pt'],
+    ['comillas-fr', 'comillas rectas en vez de « »', /"([^"\n]{1,300})"/g, '«\u00a0$1\u00a0»', 'fr'],
+    ['comillas-en', 'comillas rectas en vez de “ ”', /"([^"\n]{1,300})"/g, '“$1”', 'en'],
+    ['comillas-de', 'comillas rectas en vez de „ “', /"([^"\n]{1,300})"/g, '„$1“', 'de'],
+    ['raya', 'guion usado como raya (—)', /(\s)-(\s)/g, '$1—$2', 'es ca gl eu it pt fr'],
+    ['raya-corta', 'guion usado como raya (–)', /(\s)-(\s)/g, '$1–$2', 'en de'],
+    ['ela', 'ele geminada mal escrita (l·l)', /([aeiouàèéíòóú]l)[.•](l[aeiouàèéíòóú])/gi, '$1·$2', 'ca']
   ];
+  // el ultimo dato: idiomas en los que vale; sin el, en todos
+  function langOf(el) { var l = el.closest('[lang]'); return String((l && l.lang) || D.s.lang || 'es').toLowerCase().split('-')[0]; }
 
   function textNodes(doc) {
     var root = doc.querySelector('main') || doc.body, out = [];
@@ -85,8 +94,9 @@
   function orto(doc, fix) {
     var counts = {}, total = 0;
     textNodes(doc).forEach(function (n) {
-      var v = n.nodeValue;
+      var v = n.nodeValue, lang = langOf(n.parentElement);
       ORTO.forEach(function (r) {
+        if (r[4] && r[4].split(' ').indexOf(lang) < 0) return;
         var m = v.match(r[2]);
         if (!m) return;
         counts[r[0]] = (counts[r[0]] || 0) + m.length;
@@ -347,7 +357,7 @@
     }
 
     /* ---- ortotipografia ---- */
-    var s5 = sec('Ortotipografía del español');
+    var s5 = sec('Ortotipografía', 'Cada texto, con las normas de su idioma.');
     if (!ortoTotal) add(s5, 'ok', 'Comillas, rayas, puntos suspensivos, porcentajes y espacios: todo correcto');
     else {
       ORTO.forEach(function (r) { if (ortoCounts[r[0]]) add(s5, 'warn', ortoCounts[r[0]] + ' × ' + r[1]); });

@@ -26,7 +26,7 @@
 
   /* lo que no es trabajo: esperar al usuario o cosas instantaneas */
   var QUIET = {
-    pick_folder: 1, pick_save: 1, cfg_read: 1, cfg_write: 1, set_dirty: 1, win_title: 1,
+    pick_folder: 1, pick_open: 1, pick_save: 1, cfg_read: 1, cfg_write: 1, set_dirty: 1, win_title: 1,
     win_fullscreen: 1, win_toggle_maximize: 1, win_minimize: 1, app_exit: 1, open_external: 1,
     env_info: 1, startup_file: 1, path_exists: 1
   };

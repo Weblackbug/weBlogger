@@ -44,6 +44,7 @@
     E.zoom = z1;
     d.documentElement.style.zoom = z1 === 1 ? '' : String(z1);
     E.setWidth(E.baseW, E.baseExtra);
+    if (E.fitSheet) E.fitSheet();
     // el marco puede haber cambiado de ancho y de sitio: se mide otra vez
     var f2 = frame.getBoundingClientRect();
     w.scrollTo(px * z1 - (at.x - f2.left), py * z1 - cy);
@@ -122,6 +123,7 @@
       if (d) {
         d.documentElement.style.zoom = E.zoom === 1 ? '' : String(E.zoom);
         E.setWidth(E.baseW, E.baseExtra);
+        if (E.fitSheet) E.fitSheet();
         bindDoc();
         E.refresh();
       }

@@ -54,6 +54,8 @@ svg { width: 1em; height: 1em; display: block; flex: none; }
   --dock-h: min(var(--dock-size), 42vh);
   display: grid;
   grid-template-rows: var(--menubar-h) var(--toolbar-h) 1fr var(--status-h);
+  /* sin tope, la barra mas larga ensanchaba la ventana y el panel derecho se salia */
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   background:
