@@ -8,12 +8,13 @@
 #   (o -NotasArchivo notas.md)
 #
 # Deja en publicar\weblogger\:
-#   version.json                         lo que lee weBlogger para saber si hay version nueva
-#   weBlogger_X.Y.Z_x64_es-ES.msi        para quien lo tiene instalado
-#   weBlogger_X.Y.Z_x64_portable.exe     para quien lo usa suelto
-#   index.html                           pagina de descarga para personas
-# Se sube el contenido de esa carpeta a /weblogger/ de la web (los archivos de
-# versiones anteriores se pueden dejar o borrar: solo cuenta version.json).
+#   weblogger.exe    el programa (sin instalador): con el se actualizan todos
+#   version.json     lo que lee weBlogger para saber si hay version nueva
+#   index.html       pagina de descarga para personas
+# Se sube el contenido de esa carpeta a /weblogger/ de la web: primero
+# weblogger.exe y al final version.json.
+#
+# No hace falta el instalador: basta con  cargo tauri build --no-bundle
 param(
     [string]$Notas = '',
     [string]$NotasArchivo = '',
@@ -29,35 +30,24 @@ $conf = Get-Content (Join-Path $tauri 'tauri.conf.json') -Raw -Encoding UTF8 | C
 $ver = $conf.version
 if (-not $ver) { throw 'tauri.conf.json no dice la version' }
 
-$msiNombre = "weBlogger_${ver}_x64_es-ES.msi"
-$exeNombre = "weBlogger_${ver}_x64_portable.exe"
-$msi = Join-Path $release "bundle\msi\$msiNombre"
-$exe = Join-Path $release $exeNombre
-if (-not (Test-Path $msi)) { throw "No esta el instalador $msi : compila antes con cargo tauri build" }
-if (-not (Test-Path $exe)) {
-    # el portable es el mismo ejecutable con otro nombre
-    $suelto = Join-Path $release 'weblogger.exe'
-    if (-not (Test-Path $suelto)) { throw "No esta $suelto : compila antes con cargo tauri build" }
-    if ((Get-Item $suelto).LastWriteTime -lt (Get-Item $msi).LastWriteTime.AddMinutes(-10)) {
-        throw "weblogger.exe es mas viejo que el instalador: vuelve a compilar"
-    }
-    Copy-Item $suelto $exe
-}
+$exe = Join-Path $release 'weblogger.exe'
+if (-not (Test-Path $exe)) { throw "No esta $exe : compila antes con cargo tauri build --no-bundle" }
+$edad = (Get-Date) - (Get-Item $exe).LastWriteTime
+if ($edad.TotalHours -gt 12) { Write-Warning ("weblogger.exe se compilo hace {0:N0} horas: comprueba que es la {1}" -f $edad.TotalHours, $ver) }
 
 if ($NotasArchivo) { $Notas = Get-Content $NotasArchivo -Raw -Encoding UTF8 }
 $Notas = ($Notas -replace '`n', "`n").Trim()
 
 New-Item -ItemType Directory -Force $Salida | Out-Null
-Copy-Item $msi (Join-Path $Salida $msiNombre) -Force
-Copy-Item $exe (Join-Path $Salida $exeNombre) -Force
+# fuera lo de versiones anteriores (msi, portables con nombre de version)
+Get-ChildItem $Salida -File | Where-Object { $_.Name -match '^weBlogger_.*\.(msi|exe)$' } | Remove-Item
+Copy-Item $exe (Join-Path $Salida 'weblogger.exe') -Force
 
-function Get-Ficha($ruta) {
-    $f = Get-Item $ruta
-    [ordered]@{
-        archivo = $f.Name
-        tamano  = $f.Length
-        sha256  = (Get-FileHash $ruta -Algorithm SHA256).Hash.ToLower()
-    }
+$f = Get-Item (Join-Path $Salida 'weblogger.exe')
+$ficha = [ordered]@{
+    archivo = $f.Name
+    tamano  = $f.Length
+    sha256  = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
 }
 $fecha = Get-Date -Format 'yyyy-MM-dd'
 $datos = [ordered]@{
@@ -65,8 +55,8 @@ $datos = [ordered]@{
     titulo   = "weBlogger $ver"
     fecha    = $fecha
     notas    = $Notas
-    msi      = Get-Ficha (Join-Path $Salida $msiNombre)
-    portable = Get-Ficha (Join-Path $Salida $exeNombre)
+    exe      = $ficha
+    portable = $ficha      # lo que busca la 1.4.0 portable
 }
 $utf8 = New-Object System.Text.UTF8Encoding($false)   # sin BOM
 [IO.File]::WriteAllText((Join-Path $Salida 'version.json'), ($datos | ConvertTo-Json -Depth 4), $utf8)
@@ -103,11 +93,9 @@ $html = @"
   <main>
     <h1>weBlogger $ver</h1>
     <p class="sub">Editor de blogs, documentos y publicaciones para Windows · $fecha</p>
-    <a class="bajar" href="$msiNombre"><b>Instalador para Windows (x64)</b><small>$msiNombre · $(& $mb $datos.msi.tamano)</small></a>
-    <a class="bajar" href="$exeNombre"><b>Ejecutable portable</b><small>sin instalar · $exeNombre · $(& $mb $datos.portable.tamano)</small></a>
-$lista    <h2>Huellas SHA-256</h2>
-    <p><code>$msiNombre<br>$($datos.msi.sha256)</code></p>
-    <p><code>$exeNombre<br>$($datos.portable.sha256)</code></p>
+    <a class="bajar" href="weblogger.exe?v=$ver"><b>Descargar weBlogger $ver para Windows (x64)</b><small>weblogger.exe · $(& $mb $ficha.tamano) · sin instalación, se abre directamente (necesita WebView2, que ya viene en Windows 10 y 11)</small></a>
+$lista    <h2>Huella SHA-256</h2>
+    <p><code>weblogger.exe<br>$($ficha.sha256)</code></p>
     <p class="sub">Si ya tienes weBlogger, se actualiza solo desde Ayuda › Buscar actualizaciones.</p>
   </main>
 </body>
@@ -117,4 +105,4 @@ $lista    <h2>Huellas SHA-256</h2>
 
 Write-Host "Listo: $Salida"
 Get-ChildItem $Salida | ForEach-Object { Write-Host ('  {0,-40} {1,12:N0} bytes' -f $_.Name, $_.Length) }
-Write-Host "Sube el contenido de esa carpeta a /weblogger/ de https://www.canalinformatika.es"
+Write-Host "Sube a /weblogger/ de https://www.canalinformatika.es primero weblogger.exe y al final version.json"

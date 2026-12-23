@@ -15,16 +15,19 @@ Todas las versiones: [Releases](https://github.com/Weblackbug/weBlogger/releases
 Desde la 1.3.4 weBlogger se actualiza solo. Al arrancar (una vez al día) y con
 *Ayuda → Buscar actualizaciones…* lee la última versión publicada en
 `https://www.canalinformatika.es/weblogger/version.json`; si hay una nueva
-enseña sus novedades y, con *Actualizar ahora*, descarga de esa carpeta el
-instalador (o el ejecutable portable si se usa suelto), comprueba que su
-tamaño y su huella SHA-256 son los publicados, cierra weBlogger, lo instala y
-lo vuelve a abrir. *Omitir esta versión* deja de avisar de esa versión, y
-*Ayuda → Buscar actualizaciones al arrancar* lo desactiva.
+enseña sus novedades y, con *Actualizar ahora*, descarga `weblogger.exe` de esa
+carpeta, comprueba que su tamaño y su huella SHA-256 son los publicados, cierra
+weBlogger, sustituye su ejecutable por el nuevo y lo vuelve a abrir. Si
+weBlogger está en *Archivos de programa*, Windows pide permiso para
+sustituirlo; si se dice que no, se abre la versión que había. *Omitir esta
+versión* deja de avisar de esa versión, y *Ayuda → Buscar actualizaciones al
+arrancar* lo desactiva.
 
 Para publicar una versión:
 
 1. Subir el número en `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`.
-2. Compilar: `cargo tauri build` (dentro de `src-tauri`).
+2. Compilar: `cargo tauri build --no-bundle` (dentro de `src-tauri`); no hace
+   falta el instalador.
 3. Escribir las novedades en un archivo (una por línea, con `- ` delante) y
    preparar la carpeta:
 
@@ -32,27 +35,27 @@ Para publicar una versión:
    powershell -ExecutionPolicy Bypass -File herramientas\publicar-actualizacion.ps1 -NotasArchivo notas.md
    ```
 
-   Deja en `publicar\weblogger\` el `version.json`, el `.msi`, el
-   `_portable.exe` y una página `index.html` de descarga.
-4. Subir el contenido de esa carpeta a `/weblogger/` de la web (por FTP, o con
-   el propio weBlogger: *Archivo → Abrir carpeta* y *Subir…*). Hasta que se sube
-   el `version.json` nuevo nadie ve la versión.
+   Deja en `publicar\weblogger\` el `weblogger.exe`, el `version.json` y una
+   página `index.html` de descarga.
+4. Subir esos archivos a `/weblogger/` de la web (por FTP, o con el propio
+   weBlogger: *Archivo → Abrir carpeta* y *Subir…*): primero `weblogger.exe` y
+   al final `version.json`, que es el que avisa.
 
 El `version.json`:
 
 ```json
 {
-  "version": "1.4.0",
-  "titulo": "weBlogger 1.4.0",
+  "version": "1.4.1",
+  "titulo": "weBlogger 1.4.1",
   "fecha": "2026-12-23",
   "notas": "- Novedad uno\n- Novedad dos",
-  "msi":      { "archivo": "weBlogger_1.4.0_x64_es-ES.msi",    "tamano": 5795840, "sha256": "…" },
-  "portable": { "archivo": "weBlogger_1.4.0_x64_portable.exe", "tamano": 9104896, "sha256": "…" }
+  "exe":      { "archivo": "weblogger.exe", "tamano": 9113600, "sha256": "…" },
+  "portable": { "archivo": "weblogger.exe", "tamano": 9113600, "sha256": "…" }
 }
 ```
 
-Sin `sha256` no se instala nada, y solo se descarga lo que está dentro de esa
-carpeta de la web.
+(`portable` repite `exe` para que lo encuentre la 1.4.0.) Sin `sha256` no se
+instala nada, y solo se descarga lo que está dentro de esa carpeta de la web.
 
 Cada artículo es **una carpeta** lista para publicar:
 

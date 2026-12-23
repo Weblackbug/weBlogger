@@ -649,4 +649,175 @@
     var hd = Array.prototype.filter.call(document.querySelectorAll('#paneBlocks .blk-cat'), function (x) { return x.closest('.blk-sec').getAttribute('data-cat') === 'Formas básicas'; })[0];
     if (hd) { var sec = hd.closest('.blk-sec'); if (sec.classList.contains('is-closed')) hd.click(); hd.scrollIntoView({ block: 'start' }); }
   };
+  /* ------------------------ relleno y borde en la barra de encima ---- */
+  // Al seleccionar una forma (o un conector), la barra que sale encima trae
+  // dos botones con su color: Relleno y Borde. Cada uno abre una paleta.
+
+  var ovBar = document.getElementById('ovBar');
+  var BAR_COLORS = ['#2563eb', '#0ea5e9', '#14b8a6', '#16a34a', '#84cc16', '#f59e0b', '#f97316', '#dc2626', '#ec4899', '#9333ea',
+    '#dbeafe', '#dcfce7', '#fef3c7', '#fee2e2', '#f3e8ff', '#ffffff', '#d1d5db', '#6b7280', '#374151', '#111827'];
+  var WIDTHS = [0.5, 1, 1.5, 2, 3, 5];
+
+  function kindOf(el) {
+    if (!el || !el.matches || !el.matches('.pb-frame')) return '';
+    if (el.matches('.pb-conn')) return 'conn';
+    if (el.matches('.pb-svgshape')) return 'svg';
+    if (el.matches('.pb-shape[data-shape="line"]')) return 'line';
+    if (el.matches('.pb-shape')) return 'box';
+    return '';
+  }
+  function inl(fr, prop) { return fr.style.getPropertyValue(prop).trim(); }
+  function hexOf(c, def) { return (c && c !== 'none' && WB.doc.toHex) ? WB.doc.toHex(c, def) : def; }
+
+  function getFill(fr) {
+    var k = kindOf(fr);
+    if (k === 'svg') { var f = inl(fr, '--sh-fill'); return f === 'none' ? '' : f || '#3b82f6'; }
+    if (k === 'box') { var b = fr.style.backgroundColor; return b === 'transparent' ? '' : b || getComputedStyle(fr).backgroundColor; }
+    return '';
+  }
+  function getStroke(fr) {
+    var k = kindOf(fr);
+    if (k === 'svg') { var s = inl(fr, '--sh-stroke'), w = parseFloat(inl(fr, '--sh-sw')) || 0; return s === 'none' || !w ? '' : s || '#1d4ed8'; }
+    if (k === 'conn') return inl(fr, '--cn-color') || '#1f2937';
+    if (k === 'line') return fr.style.borderTopColor || getComputedStyle(fr).borderTopColor;
+    if (k === 'box') return fr.style.borderStyle && fr.style.borderStyle !== 'none' ? fr.style.borderColor : '';
+    return '';
+  }
+  function getWidth(fr) {
+    var k = kindOf(fr);
+    if (k === 'svg') return parseFloat(inl(fr, '--sh-sw')) || 0;
+    if (k === 'conn') return parseFloat(inl(fr, '--cn-w')) || 1.5;
+    if (k === 'line') return parseFloat(fr.style.borderTopWidth) || 2;
+    if (k === 'box') return parseFloat(fr.style.borderWidth) || 0;
+    return 0;
+  }
+  function setFill(fr, c) {
+    var k = kindOf(fr);
+    if (k === 'svg') fr.style.setProperty('--sh-fill', c || 'none');
+    else if (k === 'box') fr.style.background = c || 'transparent';
+  }
+  function setStroke(fr, c) {
+    var k = kindOf(fr);
+    if (k === 'svg') {
+      fr.style.setProperty('--sh-stroke', c || 'none');
+      if (c && !(parseFloat(inl(fr, '--sh-sw')) > 0)) fr.style.setProperty('--sh-sw', '1.5px');
+    } else if (k === 'conn') { fr.style.setProperty('--cn-color', c || '#1f2937'); layout(fr); }
+    else if (k === 'line') fr.style.borderTopColor = c || '';
+    else if (k === 'box') {
+      if (c) { fr.style.borderStyle = 'solid'; fr.style.borderColor = c; if (!parseFloat(fr.style.borderWidth)) fr.style.borderWidth = '1.5px'; fr.style.boxSizing = 'border-box'; }
+      else { fr.style.border = ''; }
+    }
+  }
+  function setWidth(fr, w) {
+    var k = kindOf(fr);
+    if (k === 'svg') { fr.style.setProperty('--sh-sw', w + 'px'); if (inl(fr, '--sh-stroke') === 'none') fr.style.setProperty('--sh-stroke', '#1f2937'); }
+    else if (k === 'conn') { fr.style.setProperty('--cn-w', w + 'px'); layout(fr); }
+    else if (k === 'line') fr.style.borderTopWidth = w + 'px';
+    else if (k === 'box') { fr.style.borderWidth = w + 'px'; if (!fr.style.borderStyle || fr.style.borderStyle === 'none') { fr.style.borderStyle = 'solid'; fr.style.borderColor = fr.style.borderColor || '#1f2937'; } fr.style.boxSizing = 'border-box'; }
+  }
+
+  function swatchBtn(cls, title, which) {
+    var sw = h('span', { class: 'ov-swatch ' + cls });
+    var b = h('button', { type: 'button', class: 'ov-btn ov-colorbtn', title: title }, [sw]);
+    b.hidden = true;
+    b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); togglePop(which, b); });
+    return { btn: b, sw: sw };
+  }
+  var fillB = swatchBtn('is-fill', 'Color de relleno', 'fill');
+  var strokeB = swatchBtn('is-stroke', 'Color y grosor del borde', 'stroke');
+  if (ovBar) {
+    var after = ovBar.querySelector('.ov-label');
+    ovBar.insertBefore(strokeB.btn, after ? after.nextSibling : null);
+    ovBar.insertBefore(fillB.btn, strokeB.btn);
+  }
+
+  var pop = null, popFor = null, popWhich = '';
+  function closePop() { if (pop) pop.remove(); pop = null; popFor = null; popWhich = ''; }
+
+  function paintBtns(fr) {
+    var f = getFill(fr), st = getStroke(fr);
+    fillB.sw.style.background = f || '';
+    fillB.sw.classList.toggle('is-none', !f);
+    strokeB.sw.style.borderColor = st || '';
+    strokeB.sw.classList.toggle('is-none', !st);
+  }
+
+  function togglePop(which, btn) {
+    var fr = E.sel;
+    if (pop && popWhich === which && popFor === fr) { closePop(); return; }
+    closePop();
+    if (!kindOf(fr)) return;
+    popFor = fr; popWhich = which;
+    var k = kindOf(fr), isFill = which === 'fill';
+    var cur = isFill ? getFill(fr) : getStroke(fr);
+    var apply = function (c, msg) {
+      if (isFill) setFill(fr, c); else setStroke(fr, c);
+      paintBtns(fr);
+      if (msg) { E.commit(msg); E.select(fr, { force: true }); }
+    };
+    var grid = h('div', { class: 'ov-pal' }, BAR_COLORS.map(function (c) {
+      var d = h('button', { type: 'button', class: 'ov-dot' + (hexOf(cur, '') === c ? ' is-on' : ''), title: c });
+      d.style.background = c;
+      d.addEventListener('click', function () { apply(c, isFill ? 'relleno' : 'borde'); refreshPop(); });
+      return d;
+    }));
+    var other = h('input', { type: 'color', class: 'ov-other', title: 'Otro color' });
+    other.value = hexOf(cur, isFill ? '#3b82f6' : '#1f2937');
+    other.addEventListener('input', function () { apply(other.value); });
+    other.addEventListener('change', function () { apply(other.value, isFill ? 'relleno' : 'borde'); refreshPop(); });
+    var row = [h('label', { class: 'ov-pop-other' }, [other, h('span', { text: 'Otro color…' })])];
+    if (k !== 'conn' && k !== 'line') {
+      row.push(h('button', { type: 'button', class: 'btn btn-ghost mini-btn', text: isFill ? 'Sin relleno' : 'Sin borde', onclick: function () { apply('', isFill ? 'sin relleno' : 'sin borde'); refreshPop(); } }));
+    }
+    var kids = [h('div', { class: 'ov-pop-head', text: isFill ? 'Relleno' : (k === 'conn' || k === 'line' ? 'Color de la línea' : 'Borde') }), grid, h('div', { class: 'ov-pop-row' }, row)];
+    if (!isFill) {
+      var w = getWidth(fr);
+      kids.push(h('div', { class: 'ov-pop-head', text: 'Grosor' }));
+      kids.push(h('div', { class: 'ov-widths' }, WIDTHS.map(function (n) {
+        var b = h('button', { type: 'button', class: 'ov-w' + (Math.abs(n - w) < 0.01 ? ' is-on' : ''), title: String(n).replace('.', ',') + ' px' }, [h('i', {})]);
+        b.firstChild.style.height = Math.max(1, Math.round(n)) + 'px';
+        b.addEventListener('click', function () { setWidth(fr, n); paintBtns(fr); E.commit('grosor del borde'); E.select(fr, { force: true }); refreshPop(); });
+        return b;
+      })));
+    }
+    pop = h('div', { class: 'ov-pop' }, kids);
+    pop.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    overlay.appendChild(pop);
+    placePop(btn);
+  }
+  function refreshPop() {
+    if (!pop) return;
+    var which = popWhich, btn = which === 'fill' ? fillB.btn : strokeB.btn;
+    closePop();
+    if (!btn.hidden) togglePop(which, btn);
+  }
+  function placePop(btn) {
+    if (!pop) return;
+    var o = overlay.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    var x = b.left - o.left, y = b.bottom - o.top + 4;
+    var pw = pop.offsetWidth, ph = pop.offsetHeight;
+    if (x + pw > o.width - 6) x = Math.max(6, o.width - pw - 6);
+    if (y + ph > o.height - 6) y = Math.max(6, b.top - o.top - ph - 4);
+    pop.style.left = Math.round(x) + 'px';
+    pop.style.top = Math.round(y) + 'px';
+  }
+
+  // los botones se ponen antes de que editor.js mida y coloque la barra
+  var refreshBase2 = E.refresh;
+  E.refresh = function () {
+    var fr = E.sel, k = kindOf(fr);
+    fillB.btn.hidden = !k || k === 'conn' || k === 'line';
+    strokeB.btn.hidden = !k;
+    strokeB.btn.title = k === 'conn' || k === 'line' ? 'Color y grosor de la línea' : 'Color y grosor del borde';
+    if (k) paintBtns(fr);
+    if (pop && popFor !== fr) closePop();
+    var r = refreshBase2.apply(this, arguments);
+    if (pop) { if (ovBar.hidden) closePop(); else placePop(popWhich === 'fill' ? fillB.btn : strokeB.btn); }
+    return r;
+  };
+  document.addEventListener('pointerdown', function (ev) { if (pop && !pop.contains(ev.target)) closePop(); });
+  document.addEventListener('keydown', function (ev) { if (pop && ev.key === 'Escape') { ev.stopPropagation(); closePop(); } }, true);
+  stage.addEventListener('scroll', closePop, true);
+  pageFrame.addEventListener('load', closePop);
 })();

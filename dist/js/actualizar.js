@@ -71,7 +71,7 @@
       h('p', { class: 'pnote', text: info.mode === 'dev'
         ? 'Estás en desarrollo: compila la versión nueva en lugar de instalarla.'
         : !info.asset ? 'Esta versión no trae el archivo para tu instalación: descárgala desde la web.'
-        : (info.mode === 'msi' ? 'Se descargará el instalador (' : 'Se descargará el ejecutable portable (') + mb(info.asset.size) + '), se comprobará que es el publicado y weBlogger se reiniciará con la versión nueva.' })
+        : (isMsi(info) ? 'Se descargará el instalador (' : 'Se descargará el ejecutable nuevo (') + mb(info.asset.size) + '), se comprobará que es el publicado y weBlogger se reiniciará con la versión nueva.' })
     ]);
     var buttons = [];
     if (!manual) buttons.push({ id: 'skip', label: 'Omitir esta versión' });
@@ -117,13 +117,18 @@
     });
   }
 
+  // el asset es un instalador .msi; si no, es el ejecutable, que se sustituye
+  function isMsi(info) { return !!info.asset && /\.msi$/i.test(info.asset.name); }
+
   function ready(info, path) {
-    var msi = info.mode === 'msi';
+    var msi = isMsi(info);
     return WB.dlg.show({
       kind: 'ok', title: 'weBlogger ' + info.latest + ' está listo',
       message: (msi
         ? 'Se cerrará weBlogger, se instalará la versión nueva (Windows puede pedirte permiso) y se volverá a abrir.'
-        : 'Se cerrará weBlogger, se sustituirá el ejecutable portable por el nuevo y se volverá a abrir.') +
+        : info.mode === 'msi'
+          ? 'Se cerrará weBlogger, se sustituirá su ejecutable por el nuevo y se volverá a abrir. Si está en Archivos de programa, Windows te pedirá permiso; si dices que no, se abrirá la versión que tenías.'
+          : 'Se cerrará weBlogger, se sustituirá el ejecutable por el nuevo y se volverá a abrir.') +
         (info.asset.sha256 ? ' La descarga coincide con la publicada (SHA-256).' : ''),
       buttons: [{ id: 'later', label: 'Más tarde', isCancel: true }, { id: 'go', label: 'Instalar y reiniciar', variant: 'primary', isDefault: true }]
     }).then(function (id) {

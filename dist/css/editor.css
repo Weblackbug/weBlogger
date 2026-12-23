@@ -202,6 +202,29 @@
 }
 .ov-btn:hover { background: #ffffff33; }
 .ov-btn.grip { cursor: grab; }
+/* relleno y borde de la forma, en la barra de encima (js/formas.js) */
+.ov-swatch { display: block; width: 14px; height: 14px; border-radius: 3px; box-sizing: border-box; box-shadow: 0 0 0 1px #ffffffcc; }
+.ov-swatch.is-fill { background: #3b82f6; }
+.ov-swatch.is-stroke { border: 3px solid #1d4ed8; background: transparent; }
+.ov-swatch.is-none { background: linear-gradient(to top right, transparent 44%, #ef4444 46%, #ef4444 54%, transparent 56%), #ffffff; border-color: transparent; }
+.ov-pop {
+  position: absolute; z-index: 30; pointer-events: auto; width: 236px; padding: 8px 10px 10px;
+  border: 1px solid var(--line-2); border-radius: var(--radius-s, 6px); background: var(--panel-solid, var(--bg-2));
+  color: var(--txt); box-shadow: 0 10px 28px #0000004d; font-size: 12px;
+}
+.ov-pop-head { margin: 2px 0 6px; color: var(--txt-2); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.ov-pal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.ov-dot { appearance: none; width: 18px; height: 18px; padding: 0; border: 1px solid #0000002e; border-radius: 4px; cursor: pointer; }
+.ov-dot:hover { transform: scale(1.15); }
+.ov-dot.is-on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ov-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0 4px; }
+.ov-pop-other { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--txt-2); }
+.ov-other { width: 26px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: pointer; }
+.ov-widths { display: flex; gap: 4px; }
+.ov-w { appearance: none; flex: 1; height: 26px; display: grid; align-items: center; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); cursor: pointer; }
+.ov-w > i { display: block; background: var(--txt); border-radius: 2px; }
+.ov-w:hover { border-color: var(--txt-3); }
+.ov-w.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg)); }
 
 .drag-ghost {
   position: fixed;

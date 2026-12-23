@@ -1,23 +1,28 @@
 //! Actualizaciones de weBlogger desde la web propia:
 //! https://www.canalinformatika.es/weblogger/
 //!
-//! En esa carpeta hay un `version.json` (lo hace `herramientas/publicar-actualizacion.ps1`)
-//! con la ultima version, sus novedades y los dos archivos, cada uno con su
-//! tamano y su huella SHA-256:
+//! En esa carpeta estan `version.json` (lo hace `herramientas/publicar-actualizacion.ps1`)
+//! y `weblogger.exe`. El json dice la ultima version, sus novedades y el
+//! tamano y la huella SHA-256 del exe:
 //!
 //! ```json
-//! { "version": "1.4.0", "fecha": "2026-12-23", "notas": "- Novedad...",
-//!   "msi":      { "archivo": "weBlogger_1.4.0_x64_es-ES.msi",      "tamano": 5795840, "sha256": "..." },
-//!   "portable": { "archivo": "weBlogger_1.4.0_x64_portable.exe",   "tamano": 9104896, "sha256": "..." } }
+//! { "version": "1.4.1", "fecha": "2026-12-23", "notas": "- Novedad...",
+//!   "exe": { "archivo": "weblogger.exe", "tamano": 9104896, "sha256": "..." } }
 //! ```
 //!
-//! 1. `update_check` lee ese json y elige el archivo que toca: el instalador
-//!    `.msi` si weBlogger esta instalado, o el `.exe` portable si se usa suelto.
+//! (Tambien se entienden "msi" y "portable", como en la 1.4.0: si hay "msi",
+//! los instalados lo usan.)
+//!
+//! 1. `update_check` lee ese json y elige el archivo que toca.
 //! 2. `update_download` lo baja a la carpeta temporal avisando del avance
 //!    (`wb-update-progress`) y comprueba su tamano y su huella SHA-256 con las
 //!    del json; sin huella no se instala. Solo se descarga de esa carpeta.
 //! 3. `update_apply` deja un pequeño script que espera a que weBlogger se
 //!    cierre, instala (o sustituye el ejecutable) y lo vuelve a abrir; y cierra.
+//!    Si la carpeta del ejecutable no deja escribir (Archivos de programa),
+//!    el script se lanza con permiso de administrador (Windows lo pregunta) y
+//!    weBlogger se vuelve a abrir con los permisos normales; si se dice que
+//!    no, se abre la version de antes.
 
 use std::fs;
 use std::io::{Read, Write};
@@ -113,13 +118,17 @@ struct WebRelease {
     msi: Option<WebFile>,
     #[serde(default)]
     portable: Option<WebFile>,
+    #[serde(default)]
+    exe: Option<WebFile>,
 }
 
 /// Direccion completa de un archivo de la carpeta; None si se sale de ella.
 fn file_url(name: &str) -> Option<String> {
     let n = name.trim();
     let url = if n.starts_with("https://") { n.to_string() } else { format!("{BASE}{}", n.trim_start_matches('/')) };
-    if url.starts_with(BASE) && !url[BASE.len()..].contains("..") && !url[BASE.len()..].is_empty() {
+    let rest = &url[url.len().min(BASE.len())..];
+    let path = rest.split('?').next().unwrap_or("");
+    if url.starts_with(BASE) && !rest.contains("..") && !path.is_empty() && !path.contains('\\') {
         Some(url)
     } else {
         None
@@ -184,10 +193,17 @@ fn parse_release(text: &str, current: String, mode: &str) -> Result<UpdateInfo, 
     if parse_version(&latest).iter().all(|n| *n == 0) {
         return Err("el version.json de la web no dice qué versión es".into());
     }
-    let file = if mode == "portable" { rel.portable.as_ref() } else { rel.msi.as_ref() };
+    let file = if mode == "portable" {
+        rel.portable.as_ref().or(rel.exe.as_ref())
+    } else {
+        rel.msi.as_ref().or(rel.exe.as_ref()).or(rel.portable.as_ref())
+    };
     let asset = file.and_then(|f| {
         let url = file_url(&f.archivo)?;
         let name = url.rsplit('/').next().unwrap_or("").to_string();
+        // el exe se llama siempre igual: la version en la direccion evita que
+        // un cache de por medio de el de antes
+        let url = format!("{url}?v={latest}");
         Some(Asset {
             name,
             url,
@@ -342,10 +358,73 @@ pub fn update_apply(app: tauri::AppHandle, path: String) -> Result<(), String> {
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let is_msi = file.extension().map(|e| e.eq_ignore_ascii_case("msi")).unwrap_or(false);
-    let script = write_script(&file, &exe, is_msi, std::process::id(), true)?;
-    spawn_script(&script)?;
+    if !is_msi && !dir_writable(exe.parent()) {
+        // Archivos de programa: el cambio se hace con permiso de administrador
+        let script = write_script(&file, &exe, false, std::process::id(), false)?;
+        spawn_elevated(&script, &exe)?;
+    } else {
+        let script = write_script(&file, &exe, is_msi, std::process::id(), true)?;
+        spawn_script(&script)?;
+    }
     app.exit(0);
     Ok(())
+}
+
+/// Se puede escribir en la carpeta (se prueba creando un archivo).
+fn dir_writable(dir: Option<&Path>) -> bool {
+    let Some(dir) = dir else { return false };
+    let probe = dir.join(format!(".weblogger-prueba-{}", std::process::id()));
+    match fs::OpenOptions::new().write(true).create_new(true).open(&probe) {
+        Ok(f) => {
+            drop(f);
+            let _ = fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// Un PowerShell sin ventana pide permiso para el script, espera a que acabe y
+/// vuelve a abrir weBlogger sin permisos de administrador (tambien si se dijo que no).
+fn write_elevated(script: &Path, exe: &Path) -> Result<PathBuf, String> {
+    let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let text = format!(
+        "$ErrorActionPreference = 'SilentlyContinue'\r\n\
+         $s = '{s}'\r\n\
+         try {{ Start-Process -FilePath \"$env:SystemRoot\\System32\\cmd.exe\" -ArgumentList '/C', ('\"' + $s + '\"') -Verb RunAs -WindowStyle Hidden -Wait }} catch {{ Remove-Item -LiteralPath $s }}\r\n\
+         Start-Process -FilePath '{x}'\r\n\
+         Remove-Item -LiteralPath $MyInvocation.MyCommand.Path\r\n",
+        s = q(script),
+        x = q(exe)
+    );
+    let ps1 = update_dir().join("instalar-weblogger.ps1");
+    // con BOM, para que PowerShell 5 lea bien las rutas con acentos
+    let mut bytes = vec![0xEF, 0xBB, 0xBF];
+    bytes.extend_from_slice(text.as_bytes());
+    fs::write(&ps1, bytes).map_err(|e| e.to_string())?;
+    Ok(ps1)
+}
+
+#[cfg(windows)]
+fn spawn_elevated(script: &Path, exe: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let ps1 = write_elevated(script, exe)?;
+    let ps = std::env::var("SystemRoot")
+        .map(|r| PathBuf::from(r).join("System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
+        .unwrap_or_else(|_| PathBuf::from("powershell.exe"));
+    std::process::Command::new(ps)
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
+        .arg(&ps1)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("no se pudo pedir permiso para instalar: {e}"))
+}
+
+#[cfg(not(windows))]
+fn spawn_elevated(_script: &Path, _exe: &Path) -> Result<(), String> {
+    Err("la actualización automática es solo para Windows".into())
 }
 
 fn write_script(file: &Path, exe: &Path, is_msi: bool, pid: u32, relaunch: bool) -> Result<PathBuf, String> {
@@ -436,7 +515,7 @@ mod tests {
         assert!(i.newer);
         assert_eq!(i.latest, "1.4.0");
         let a = i.asset.unwrap();
-        assert_eq!(a.url, "https://www.canalinformatika.es/weblogger/weBlogger_1.4.0_x64_es-ES.msi");
+        assert_eq!(a.url, "https://www.canalinformatika.es/weblogger/weBlogger_1.4.0_x64_es-ES.msi?v=1.4.0");
         assert_eq!(a.size, 10);
         assert!(a.sha256.unwrap().starts_with("aa"));
         let p = parse_release(j, "1.4.0".into(), "portable").unwrap();
@@ -445,6 +524,71 @@ mod tests {
         // con BOM delante (Bloc de notas) tambien vale
         assert!(parse_release(&format!("\u{feff}{j}"), "1.0.0".into(), "msi").is_ok());
         assert!(parse_release("{}", "1.0.0".into(), "msi").is_err());
+    }
+
+    #[test]
+    fn json_solo_exe() {
+        let j = r#"{ "version": "1.4.1", "notas": "- Uno",
+            "exe": { "archivo": "weblogger.exe", "tamano": 30, "sha256": "cc00000000000000000000000000000000000000000000000000000000000000" } }"#;
+        for mode in ["msi", "portable"] {
+            let a = parse_release(j, "1.4.0".into(), mode).unwrap().asset.expect(mode);
+            assert_eq!(a.name, "weblogger.exe");
+            assert_eq!(a.url, "https://www.canalinformatika.es/weblogger/weblogger.exe?v=1.4.1");
+            assert_eq!(file_url(&a.url).as_deref(), Some(a.url.as_str()), "la descarga la acepta");
+        }
+    }
+
+    #[test]
+    fn carpeta_escribible() {
+        assert!(dir_writable(Some(&std::env::temp_dir())));
+        assert!(!dir_writable(Some(Path::new("C:\\no-existe-weblogger\\x"))));
+        if let Ok(pf) = std::env::var("ProgramFiles") {
+            // sin ser administrador, Archivos de programa no deja escribir
+            println!("Archivos de programa escribible: {}", dir_writable(Some(Path::new(&pf))));
+        }
+    }
+
+    #[test]
+    fn script_elevado() {
+        fs::create_dir_all(update_dir()).unwrap();
+        let ps1 = write_elevated(Path::new("C:\\T\\it's\\a.cmd"), Path::new("C:\\Program Files\\weBlogger\\weblogger.exe")).unwrap();
+        let t = String::from_utf8(fs::read(&ps1).unwrap()[3..].to_vec()).unwrap();
+        assert!(t.contains("$s = 'C:\\T\\it''s\\a.cmd'"), "{t}");
+        assert!(t.contains("-Verb RunAs"));
+        assert!(t.contains("Start-Process -FilePath 'C:\\Program Files\\weBlogger\\weblogger.exe'"));
+        let _ = fs::remove_file(&ps1);
+    }
+
+    /// El PowerShell del permiso de administrador, sin pedir permiso (se quita
+    /// -Verb RunAs): corre el script, que sustituye el exe, y luego reabre.
+    #[cfg(windows)]
+    #[test]
+    fn script_elevado_corre() {
+        let dir = update_dir();
+        fs::create_dir_all(&dir).unwrap();
+        let tmp = std::env::temp_dir().join("weblogger prueba elevado");
+        fs::create_dir_all(&tmp).unwrap();
+        let new = dir.join("prueba3_weblogger.exe");
+        let old = tmp.join("viejo.exe");
+        let marca = tmp.join("reabierto.txt");
+        let _ = fs::remove_file(&marca);
+        fs::write(&new, b"nuevo").unwrap();
+        fs::write(&old, b"viejo").unwrap();
+        // "reabrir" es un .cmd que deja una marca
+        let reabrir = tmp.join("reabrir.cmd");
+        fs::write(&reabrir, format!("@echo ok> \"{}\"\r\n", marca.display())).unwrap();
+        let script = write_script(&new, &old, false, 4_000_000_000, false).unwrap();
+        let ps1 = write_elevated(&script, &reabrir).unwrap();
+        let t = fs::read(&ps1).unwrap();
+        let t = String::from_utf8_lossy(&t).replace(" -Verb RunAs", "");
+        fs::write(&ps1, t.trim_start_matches('\u{feff}').as_bytes()).unwrap();
+        let st = std::process::Command::new("powershell").args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(&ps1).status().unwrap();
+        assert!(st.success());
+        for _ in 0..50 { if marca.exists() { break; } std::thread::sleep(Duration::from_millis(100)); }
+        assert_eq!(fs::read(&old).unwrap(), b"nuevo", "sustituido");
+        assert!(marca.exists(), "reabierto");
+        assert!(!ps1.exists(), "el ps1 se borra solo");
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]
